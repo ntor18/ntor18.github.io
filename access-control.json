@@ -27,13 +27,14 @@
     "730a494dff42c9259b3957e846cd9b7ae557257457c79011c2b99b7e11a03079",
     "62a486e54048a3d062eb30289e764bbe0bdaea10cb0c68e04b2d4a09f4be2ad9",
     "4df90e82dba2aa89baba931e0456e87a0a1ffd22a470906c9a626a11e9c8ac1d",
-    "74e1335dbf319e8ae09626d26b52956247a394c56c609f9fc10117becbed4e07"
+    "74e1335dbf319e8ae09626d26b52956247a394c56c609f9fc10117becbed4e07",
+    "8de6d7bccd40065b45d95bdfeee63b60948280a9c7c03a7113ea0637018a7a7e"
   ],
   "blockedIpHashes": [],
   "stats": {
-    "activeCodes": 2412,
-    "blockedSpamAndRevoked": 23,
+    "activeCodes": 2446,
+    "blockedSpamAndRevoked": 24,
     "blockedIps": 0
   },
-  "updatedAt": "2026-12-08T12:55:54.855Z"
+  "updatedAt": "2026-12-08T12:59:36.194Z"
 }
