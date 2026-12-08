@@ -1419,33 +1419,84 @@
       openCart();
     });
 
+    let selectedCali6Flavor = 'Blue Mint';
+    let selectedCali6Img = 'img/wh_cali_6_blue_mint.jpg';
+
+    function updateCaliCardPreview(qty) {
+      const imgEl = $('whCaliCardImg');
+      const mediaEl = $('whCaliCardMedia');
+      const tagEl = $('whCaliCardTag');
+      if (qty === 9) {
+        if (imgEl) imgEl.src = 'img/wh_cali_box1.jpg';
+        if (mediaEl) {
+          mediaEl.dataset.zoomSrc = 'img/wh_cali_box1.jpg';
+          mediaEl.dataset.zoomCap = 'Caja Display Surtida Cali UL20000 — 9 unidades';
+        }
+        if (tagEl) tagEl.textContent = 'CAJA SURTIDA 9 UDS';
+      } else {
+        if (imgEl) imgEl.src = selectedCali6Img;
+        if (mediaEl) {
+          mediaEl.dataset.zoomSrc = selectedCali6Img;
+          mediaEl.dataset.zoomCap = 'Cali UL20000 — Caja 6 unidades (6PCS/PACK) · ' + selectedCali6Flavor;
+        }
+        if (tagEl) tagEl.textContent = 'CAJA 6 UDS (6PCS/PACK) · ' + selectedCali6Flavor.toUpperCase();
+      }
+    }
+
+    $('whCali6Flavors')?.addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-cali6-flavor]');
+      if (!pill) return;
+      selectedCali6Flavor = pill.dataset.cali6Flavor || 'Blue Mint';
+      selectedCali6Img = pill.dataset.cali6Img || 'img/wh_cali_6_blue_mint.jpg';
+      $('whCali6Flavors').querySelectorAll('.wh-flv-pill').forEach((b) => b.classList.toggle('active', b === pill));
+      if ($('caliMidQty')) $('caliMidQty').value = 6;
+      app.querySelectorAll('[data-cali-preset]').forEach((b) => b.classList.toggle('active', b.dataset.caliPreset === '6'));
+      updateCaliCardPreview(6);
+      updateWholesaleTotals();
+    });
+
     app.querySelectorAll('[data-cali-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const val = parseInt(btn.dataset.caliPreset, 10) || 9;
+        const val = parseInt(btn.dataset.caliPreset, 10) || 6;
         if ($('caliMidQty')) $('caliMidQty').value = val;
         app.querySelectorAll('[data-cali-preset]').forEach((b) => b.classList.toggle('active', b === btn));
+        updateCaliCardPreview(val);
         updateWholesaleTotals();
       });
     });
 
     $('btnCaliMidMinus')?.addEventListener('click', () => {
-      $('caliMidQty').value = Math.max(6, (parseInt($('caliMidQty').value, 10) || 6) - 1);
+      const next = Math.max(6, (parseInt($('caliMidQty').value, 10) || 6) - 1);
+      $('caliMidQty').value = next;
+      updateCaliCardPreview(next);
       updateWholesaleTotals();
     });
     $('btnCaliMidPlus')?.addEventListener('click', () => {
-      $('caliMidQty').value = Math.min(11, (parseInt($('caliMidQty').value, 10) || 6) + 1);
+      const next = Math.min(11, (parseInt($('caliMidQty').value, 10) || 6) + 1);
+      $('caliMidQty').value = next;
+      updateCaliCardPreview(next);
       updateWholesaleTotals();
     });
-    $('caliMidQty')?.addEventListener('input', updateWholesaleTotals);
+    $('caliMidQty')?.addEventListener('input', () => {
+      const next = Math.min(11, Math.max(6, parseInt($('caliMidQty').value, 10) || 6));
+      updateCaliCardPreview(next);
+      updateWholesaleTotals();
+    });
     $('btnAddCaliMid')?.addEventListener('click', () => {
       const qty = Math.min(11, Math.max(6, parseInt($('caliMidQty').value, 10) || 6));
+      const isBox6 = qty === 6;
+      const isBox9 = qty === 9;
       addToCart({
-        key: 'wh_cali_mid_' + qty,
+        key: 'wh_cali_mid_' + qty + (isBox6 ? '_' + selectedCali6Flavor : ''),
         nombre: '[MAYOR] Cali UL20000 (' + qty + ' uds)',
-        variante: qty === 9 ? 'Caja completa 9 uds surtidas ($31 c/u)' : 'Sabores surtidos ($31 c/u)',
+        variante: isBox6
+          ? 'Caja 6 uds (6PCS/PACK) · ' + selectedCali6Flavor + ' ($31 c/u)'
+          : isBox9
+            ? 'Caja completa 9 uds surtidas ($31 c/u)'
+            : 'Sabores surtidos ($31 c/u)',
         precioUnit: 31,
         cantidad: qty,
-        img: 'img/wh_cali_box1.jpg'
+        img: isBox9 ? 'img/wh_cali_box1.jpg' : selectedCali6Img
       });
       openCart();
     });
