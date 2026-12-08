@@ -333,10 +333,23 @@
     } catch (_e) {}
   }
 
+  async function clearAllLocalLockouts() {
+    try {
+      localStorage.removeItem('cvs_fail_cnt');
+      localStorage.removeItem('cvs_ip_locked');
+    } catch (_e) {}
+    try {
+      document.cookie = 'cvs_fail_cnt=0; max-age=0; path=/';
+      document.cookie = 'cvs_ip_locked=0; max-age=0; path=/';
+    } catch (_e) {}
+    try {
+      await idbSet('fails', 0);
+      await idbSet('locked', 0);
+    } catch (_e) {}
+  }
+
   async function clearFailedAttempts() {
-    try { localStorage.removeItem('cvs_fail_cnt'); } catch (_e) {}
-    try { document.cookie = 'cvs_fail_cnt=0; max-age=0; path=/'; } catch (_e) {}
-    try { await idbSet('fails', 0); } catch (_e) {}
+    await clearAllLocalLockouts();
   }
 
   function delayMs(ms) {
@@ -443,23 +456,18 @@
     const code = normalizeCode(rawCode);
     if (!code) return { ok: false, countAsFail: false, reason: 'Ingresa la clave que recibiste en el chat.' };
 
-    const secState = await getSecurityState();
-    if (secState.locked) {
-      return { ok: false, hardBlock: true, reason: 'Acceso bloqueado permanentemente por intentos fallidos repetidos.' };
-    }
-
     const [cfg, ip] = await Promise.all([fetchLiveAccessControl(), fetchClientIp()]);
     if (!cfg) {
       return { ok: false, countAsFail: false, reason: 'Error de conexión verificando el acceso. Intenta nuevamente.' };
     }
 
-    const maxAttempts = Number(cfg.maxFailedAttempts) > 0 ? Number(cfg.maxFailedAttempts) : 5;
     const idSalt = String(cfg.idSalt || '');
 
+    // Bloqueo por IP solo si el administrador agregó esa IP manualmente en /admin.html
     if (ip && idSalt && Array.isArray(cfg.blockedIpHashes) && cfg.blockedIpHashes.length) {
       const myIpHash = await sha256Hex(idSalt + ':ip:' + ip);
       if (cfg.blockedIpHashes.includes(myIpHash)) {
-        return { ok: false, hardBlock: true, reason: 'Tu conexión (' + ip + ') está bloqueada por seguridad.' };
+        return { ok: false, hardBlock: true, reason: 'Tu conexión (' + ip + ') está bloqueada por el administrador.' };
       }
     }
 
@@ -467,9 +475,10 @@
       return { ok: false, countAsFail: false, reason: 'El catálogo está en pausa temporalmente. Escríbenos por el chat.' };
     }
 
+    // Solo bloquear dispositivo/IP si el código está explícitamente bloqueado/revocado en /admin.html
     const revHash = await sha256Hex(idSalt + ':rev:' + code);
     if (Array.isArray(cfg.revokedHashes) && cfg.revokedHashes.includes(revHash)) {
-      return { ok: false, countAsFail: true, maxAttempts, ip, reason: 'Esta clave ha sido revocada o bloqueada.' };
+      return { ok: false, hardBlock: true, ip, reason: 'Esta clave ha sido bloqueada o revocada.' };
     }
 
     if (alreadyDecrypted) {
@@ -485,7 +494,7 @@
     }
 
     if (!decRes || !decRes.parsed || !decRes.parsed.storeHtml || !decRes.parsed.payload) {
-      return { ok: false, countAsFail: true, maxAttempts, ip, reason: 'Clave incorrecta o no autorizada.' };
+      return { ok: false, countAsFail: true, ip, reason: 'Clave incorrecta o aún no registrada. Verifica bien tu código e intenta de nuevo.' };
     }
 
     return { ok: true, code, revHash, ip, decrypted: decRes.parsed, rawMasterBytes: decRes.rawMasterBytes };
@@ -551,18 +560,14 @@
     const errEl = $('accessError');
     const btn = $('btnAccessEnter');
 
-    const sec = await getSecurityState();
-    if (sec.locked) {
-      showPermanentLockout('Acceso bloqueado por superar el límite de intentos fallidos desde este dispositivo.');
-      return;
-    }
+    // Limpiar cualquier bloqueo local antiguo por intentos fallidos para que clientes reales puedan entrar
+    await clearAllLocalLockouts();
 
-    // Immediate IP check on load
+    // Verificar únicamente si la IP fue bloqueada manualmente en /admin.html
     Promise.all([fetchLiveAccessControl(), fetchClientIp()]).then(async ([cfg, ip]) => {
       if (cfg && ip && cfg.idSalt && Array.isArray(cfg.blockedIpHashes) && cfg.blockedIpHashes.length) {
         const myHash = await sha256Hex(cfg.idSalt + ':ip:' + ip);
         if (cfg.blockedIpHashes.includes(myHash)) {
-          await saveSecurityState(99, true);
           showPermanentLockout('Acceso bloqueado para tu IP (' + ip + ').');
         }
       }
@@ -609,12 +614,6 @@
       e.preventDefault();
       errEl.classList.add('hidden');
 
-      const curSec = await getSecurityState();
-      if (curSec.locked) {
-        showPermanentLockout('Acceso bloqueado por superar el límite de intentos fallidos.');
-        return;
-      }
-
       const code = normalizeCode(inp ? inp.value : '');
       if (!code) {
         errEl.textContent = 'Escribe tu clave de acceso para continuar.';
@@ -629,38 +628,22 @@
       }
 
       btn.disabled = true;
-      btn.textContent = 'Descifrando acceso...';
+      btn.textContent = 'Verificando acceso...';
       const res = await verifyAccessAndDecrypt(code, false);
 
       if (!res.ok) {
         if (res.hardBlock) {
           btn.disabled = false;
           btn.textContent = 'Entrar al Catálogo';
-          await saveSecurityState(99, true);
           showPermanentLockout(res.reason);
           return;
         }
         if (res.countAsFail) {
-          const maxA = res.maxAttempts || 5;
-          const nextCnt = curSec.fails + 1;
-          const lockedNow = nextCnt >= maxA;
-          await saveSecurityState(nextCnt, lockedNow);
-          if (lockedNow) {
-            btn.disabled = false;
-            btn.textContent = 'Entrar al Catálogo';
-            showPermanentLockout(
-              'Acceso bloqueado permanentemente tras ' + maxA + ' intentos fallidos' +
-              (res.ip ? ' (IP: ' + res.ip + ')' : '') + '.'
-            );
-            return;
-          }
-          // Progressive anti-brute-force delay
-          const tarpitMs = Math.min(12000, 1200 * Math.pow(2, nextCnt - 1));
-          const left = maxA - nextCnt;
-          errEl.textContent = res.reason + ' Te ' + (left === 1 ? 'queda 1 intento' : 'quedan ' + left + ' intentos') + ' antes del bloqueo.';
+          // Sin bloqueo permanente de IP/dispositivo por error de tipeo: pausa breve anti-bot de 2s
+          errEl.textContent = res.reason;
           errEl.classList.remove('hidden');
-          btn.textContent = 'Espera ' + Math.ceil(tarpitMs / 1000) + 's...';
-          await delayMs(tarpitMs);
+          btn.textContent = 'Espera 2s...';
+          await delayMs(2000);
           btn.disabled = false;
           btn.textContent = 'Entrar al Catálogo';
           return;
