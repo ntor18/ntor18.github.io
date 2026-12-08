@@ -2149,3 +2149,65 @@ button, input, select, textarea {
     height: 175px !important;
   }
 }
+
+/* Botón flotante WhatsApp + Modal obligatorio de teléfono */
+.btn-wa {
+  background: linear-gradient(135deg, #25d366, #128c7e);
+  color: #03150b;
+  border: 1px solid rgba(37, 211, 102, 0.5);
+  font-weight: 800;
+}
+.btn-wa:hover {
+  filter: brightness(1.08);
+}
+.wa-float-btn {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 85;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 211, 102, 0.55);
+  background: linear-gradient(135deg, #25d366, #128c7e);
+  color: #04190d;
+  font-size: 14px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(18, 140, 126, 0.42);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.wa-float-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(37, 211, 102, 0.5);
+}
+.wa-float-ico {
+  font-size: 17px;
+  line-height: 1;
+}
+.wa-modal-box {
+  max-width: 460px !important;
+  padding: 24px !important;
+}
+.wa-modal-box textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--txt);
+  font-family: inherit;
+  font-size: 13.5px;
+  resize: vertical;
+}
+@media (max-width: 600px) {
+  .wa-float-btn {
+    right: 14px;
+    bottom: 16px;
+    padding: 11px 15px;
+    font-size: 13px;
+  }
+}

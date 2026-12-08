@@ -186,6 +186,38 @@
         </div>
       </section>
 
+      <!-- TELÉFONOS CAPTADOS POR EL BOTÓN WHATSAPP -->
+      <section class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+          <div>
+            <h2 style="margin-bottom:2px;color:#25d366;">Teléfonos Captados (Botón WhatsApp)</h2>
+            <p style="margin-bottom:0;">Cada cliente que pulsa el botón de WhatsApp en la web debe registrar su número primero. Toda la información llega cifrada y se guarda aquí permanentemente.</p>
+          </div>
+          <span id="kpiWaContactsBadge" style="font-size:12px;color:#6ee7b7;font-weight:700;">0 teléfonos captados</span>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <input type="text" id="waContactsSearchInput" placeholder="Filtrar por código, teléfono, alias o consulta..." style="flex:1;min-width:200px;" />
+        </div>
+        <div class="log-table-wrap">
+          <table class="log-tbl">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Teléfono WhatsApp</th>
+                <th>Nombre / Alias</th>
+                <th>Consulta / Pedido</th>
+                <th>Fecha / Hora</th>
+                <th>IP</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="waContactsTbody">
+              <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Aún no hay teléfonos registrados desde el botón WhatsApp.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- BUSCAR / VERIFICAR UN CÓDIGO + PAUSA -->
       <div class="grid-2">
         <section class="card">
@@ -282,6 +314,7 @@
       let vaultObj = null;
       let privState = null;
       let loginLogs = [];
+      let waContacts = [];
 
       function $(id) { return document.getElementById(id); }
 
@@ -486,24 +519,70 @@
         }).join('');
       }
 
+      function renderWaContacts() {
+        const tbody = $('waContactsTbody');
+        if (!tbody) return;
+        const q = String($('waContactsSearchInput')?.value || '').trim().toLowerCase();
+        const badge = $('kpiWaContactsBadge');
+        if (badge) badge.textContent = waContacts.length + ' teléfono(s) captado(s)';
+
+        const filtered = waContacts.filter(function (ev) {
+          if (!q) return true;
+          return (ev.code + ' ' + (ev.phone || '') + ' ' + (ev.alias || '') + ' ' + (ev.note || '') + ' ' + (ev.ip || '')).toLowerCase().includes(q);
+        });
+
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Aún no hay teléfonos registrados' + (q ? ' con ese filtro.' : '.') + '</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.slice(0, 300).map(function (ev) {
+          const dt = ev.ts ? new Date(ev.ts).toLocaleString('es-VE') : '—';
+          const isRev = (privState.revokedCodes || []).includes(ev.code);
+          const noteShort = String(ev.note || '—').slice(0, 65) + (String(ev.note || '').length > 65 ? '…' : '');
+          return (
+            '<tr>' +
+            '<td><code>' + esc(ev.code) + '</code>' + (isRev ? ' <span style="color:#fca5a5;font-size:11px;">(REV)</span>' : '') + '</td>' +
+            '<td><strong style="color:#6ee7b7;">' + esc(ev.phone || '—') + '</strong></td>' +
+            '<td>' + esc(ev.alias || '—') + '</td>' +
+            '<td title="' + esc(ev.note || '') + '" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;">' + esc(noteShort) + '</td>' +
+            '<td>' + esc(dt) + '</td>' +
+            '<td>' + esc(ev.ip || '—') + '</td>' +
+            '<td>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-copy-phone="' + esc(ev.phone || '') + '">Copiar</button> ' +
+            (!isRev && ev.code ? '<button type="button" class="btn btn-danger btn-sm" data-revoke-one="' + esc(ev.code) + '">Revocar</button>' : '') +
+            '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
       async function syncLoginLogs(silent) {
         if (!privState || !privState.logTopic) return;
         // 1) Load permanent archive from private repo (create if 404)
-        let archived = [];
+        let archivedLogs = [];
+        let archivedWa = [];
         try {
           const lf = await ghGetFile(PRIV_REPO, 'login-logs.json');
           logsSha = lf.sha;
-          archived = Array.isArray(lf.json?.logs) ? lf.json.logs : [];
+          archivedLogs = Array.isArray(lf.json?.logs) ? lf.json.logs : [];
+          archivedWa = Array.isArray(lf.json?.waContacts) ? lf.json.waContacts : [];
         } catch (_e) {
           logsSha = '';
-          archived = [];
+          archivedLogs = [];
+          archivedWa = [];
         }
 
         // 2) Pull fresh encrypted blobs from ntfy.sh secret topic
-        let added = 0;
-        const byId = new Map();
-        for (const item of archived) {
-          if (item && item.id) byId.set(item.id, item);
+        let addedLogs = 0;
+        let addedWa = 0;
+        const logsById = new Map();
+        for (const item of archivedLogs) {
+          if (item && item.id) logsById.set(item.id, item);
+        }
+        const waById = new Map();
+        for (const item of archivedWa) {
+          if (item && item.id) waById.set(item.id, item);
         }
 
         try {
@@ -518,8 +597,24 @@
                   const row = JSON.parse(line);
                   if (row && row.message) {
                     const dec = await decryptLogBlob(logKey, row.message);
-                    if (dec && dec.id && dec.code && !byId.has(dec.id)) {
-                      byId.set(dec.id, {
+                    if (!dec || !dec.id) continue;
+                    if (dec.type === 'wa_contact') {
+                      if (!waById.has(dec.id)) {
+                        waById.set(dec.id, {
+                          id: String(dec.id),
+                          code: normalizeCode(dec.code || ''),
+                          phone: String(dec.phone || ''),
+                          phoneDigits: String(dec.phoneDigits || ''),
+                          alias: String(dec.alias || ''),
+                          note: String(dec.note || ''),
+                          ip: String(dec.ip || ''),
+                          device: String(dec.device || ''),
+                          ts: String(dec.ts || new Date().toISOString())
+                        });
+                        addedWa++;
+                      }
+                    } else if (dec.code && !logsById.has(dec.id)) {
+                      logsById.set(dec.id, {
                         id: String(dec.id),
                         code: normalizeCode(dec.code),
                         ip: String(dec.ip || ''),
@@ -527,7 +622,7 @@
                         via: String(dec.via || 'manual'),
                         ts: String(dec.ts || new Date().toISOString())
                       });
-                      added++;
+                      addedLogs++;
                     }
                   }
                 } catch (_e) {}
@@ -536,20 +631,31 @@
           }
         } catch (_e) {}
 
-        loginLogs = Array.from(byId.values()).sort(function (a, b) {
+        loginLogs = Array.from(logsById.values()).sort(function (a, b) {
           return String(b.ts || '').localeCompare(String(a.ts || ''));
         }).slice(0, 2000);
 
-        if (added > 0 || !logsSha) {
+        waContacts = Array.from(waById.values()).sort(function (a, b) {
+          return String(b.ts || '').localeCompare(String(a.ts || ''));
+        }).slice(0, 2000);
+
+        if (addedLogs > 0 || addedWa > 0 || !logsSha) {
           try {
-            const body = JSON.stringify({ version: 1, logs: loginLogs, updatedAt: new Date().toISOString() }, null, 2) + '\n';
-            logsSha = await ghPutFile(PRIV_REPO, 'login-logs.json', logsSha, body, 'Archive ' + added + ' new web login(s)');
+            const body = JSON.stringify({ version: 2, logs: loginLogs, waContacts: waContacts, updatedAt: new Date().toISOString() }, null, 2) + '\n';
+            logsSha = await ghPutFile(PRIV_REPO, 'login-logs.json', logsSha, body, 'Archive ' + addedLogs + ' login(s) & ' + addedWa + ' WA contact(s)');
           } catch (_e) {}
         }
 
         renderLoginLogs();
+        renderWaContacts();
         if (!silent) {
-          showStatus(added > 0 ? ('Se registraron ' + added + ' nuevo(s) inicio(s) de sesión.') : 'Registro actualizado (sin accesos nuevos desde la última consulta).', false);
+          const totalNew = addedLogs + addedWa;
+          showStatus(
+            totalNew > 0
+              ? ('Actualizado: +' + addedLogs + ' inicio(s) de sesión y +' + addedWa + ' teléfono(s) WhatsApp.')
+              : 'Registro actualizado (sin eventos nuevos desde la última consulta).',
+            false
+          );
         }
       }
 
@@ -619,6 +725,7 @@
           : '<span style="font-size:12px;color:var(--muted);">No hay IPs bloqueadas manualmente.</span>';
 
         renderLoginLogs();
+        renderWaContacts();
       }
 
       async function connect(tok) {
@@ -735,8 +842,15 @@
         syncLoginLogs(false);
       });
       $('loginSearchInput')?.addEventListener('input', renderLoginLogs);
+      $('waContactsSearchInput')?.addEventListener('input', renderWaContacts);
 
       document.body.addEventListener('click', async function (e) {
+        const cpPh = e.target.closest('[data-copy-phone]');
+        if (cpPh) {
+          const ph = cpPh.dataset.copyPhone;
+          try { await navigator.clipboard.writeText(ph); showStatus('Teléfono copiado: ' + ph, false); } catch (_e) {}
+          return;
+        }
         const blkip = e.target.closest('[data-block-one-ip]');
         if (blkip) {
           const ip = blkip.dataset.blockOneIp;

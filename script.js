@@ -20,6 +20,9 @@
   let PAYMENT_ACCOUNTS = null;
   let WHOLESALE_MIX_ITEMS = [];
   let FEATURED_NAMES = [];
+  let WHATSAPP_DEST = null;
+  let LOG_ENDPOINT = '';
+  let SESSION_MASTER_BYTES = null;
   let cachedVault = null;
   let storeBound = false;
   let lastRevealedPayText = '';
@@ -152,11 +155,8 @@
     return os + ' · ' + br;
   }
 
-  async function reportEncryptedLogin(code, ip, rawMasterBytes, logEndpoint, via) {
-    if (!logEndpoint || !rawMasterBytes) return;
-    try {
-      if (sessionStorage.getItem('cvs_logged_code') === code) return;
-    } catch (_e) {}
+  async function sendEncryptedEvent(rawMasterBytes, logEndpoint, recordObj) {
+    if (!logEndpoint || !rawMasterBytes) return false;
     try {
       const suffix = new TextEncoder().encode(':login-log-v2');
       const combined = new Uint8Array(rawMasterBytes.length + suffix.length);
@@ -169,27 +169,39 @@
       let evId = '';
       for (let i = 0; i < rnd.length; i++) evId += rnd[i].toString(16).padStart(2, '0');
 
-      const record = {
-        id: evId,
-        code: code,
-        ip: ip || '',
-        device: detectDeviceSummary(),
-        via: via || 'manual',
-        ts: new Date().toISOString()
-      };
+      const record = Object.assign({ id: evId, ts: new Date().toISOString() }, recordObj);
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const ct = new Uint8Array(
         await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, logKey, new TextEncoder().encode(JSON.stringify(record)))
       );
       const bodyStr = 'v2:' + bytesToB64(iv) + ':' + bytesToB64(ct);
-      await fetch(logEndpoint, {
+      const r = await fetch(logEndpoint, {
         method: 'POST',
         body: bodyStr,
         keepalive: true,
         headers: { 'Content-Type': 'text/plain', 'Cache': 'yes' }
       });
-      try { sessionStorage.setItem('cvs_logged_code', code); } catch (_e) {}
+      return r.ok;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  async function reportEncryptedLogin(code, ip, rawMasterBytes, logEndpoint, via) {
+    if (!logEndpoint || !rawMasterBytes) return;
+    try {
+      if (sessionStorage.getItem('cvs_logged_code') === code) return;
     } catch (_e) {}
+    const ok = await sendEncryptedEvent(rawMasterBytes, logEndpoint, {
+      type: 'login',
+      code: code,
+      ip: ip || '',
+      device: detectDeviceSummary(),
+      via: via || 'manual'
+    });
+    if (ok) {
+      try { sessionStorage.setItem('cvs_logged_code', code); } catch (_e) {}
+    }
   }
 
   async function decryptVaultWithCode(vault, normCode) {
@@ -388,6 +400,9 @@
     PAYMENT_ACCOUNTS = null;
     WHOLESALE_MIX_ITEMS = [];
     FEATURED_NAMES = [];
+    WHATSAPP_DEST = null;
+    LOG_ENDPOINT = '';
+    SESSION_MASTER_BYTES = null;
     lastRevealedPayText = '';
     state.cart = [];
     state.modalProduct = null;
@@ -476,12 +491,15 @@
     return { ok: true, code, revHash, ip, decrypted: decRes.parsed, rawMasterBytes: decRes.rawMasterBytes };
   }
 
-  function mountDecryptedStore(code, revHash, decrypted) {
+  function mountDecryptedStore(code, revHash, decrypted, rawMasterBytes) {
     const payload = decrypted.payload || {};
     PRODUCTOS = Array.isArray(payload.productos) ? payload.productos : [];
     PAYMENT_ACCOUNTS = payload.paymentAccounts || null;
     WHOLESALE_MIX_ITEMS = Array.isArray(payload.wholesaleMix) ? payload.wholesaleMix : [];
     FEATURED_NAMES = Array.isArray(payload.featuredNames) ? payload.featuredNames : [];
+    WHATSAPP_DEST = payload.whatsappDestino || null;
+    LOG_ENDPOINT = payload.logConfig?.endpoint || '';
+    SESSION_MASTER_BYTES = rawMasterBytes || null;
     state.tasaUsdt = Number(payload.tasaUsdtDefault) || 1096;
     state.activeAccessCode = code;
     state.activeCodeRevHash = revHash;
@@ -574,7 +592,10 @@
         btn.textContent = 'Entrar al Catálogo';
         if (res.ok) {
           await clearFailedAttempts();
-          mountDecryptedStore(res.code, res.revHash, res.decrypted);
+          if (res.decrypted?.payload?.logConfig?.endpoint && res.rawMasterBytes) {
+            reportEncryptedLogin(res.code, res.ip, res.rawMasterBytes, res.decrypted.payload.logConfig.endpoint, enteredViaLink ? 'link' : 'manual');
+          }
+          mountDecryptedStore(res.code, res.revHash, res.decrypted, res.rawMasterBytes);
         } else if (res.hardBlock) {
           await saveSecurityState(99, true);
           showPermanentLockout(res.reason);
@@ -657,7 +678,7 @@
       if (res.decrypted?.payload?.logConfig?.endpoint && res.rawMasterBytes) {
         reportEncryptedLogin(res.code, res.ip, res.rawMasterBytes, res.decrypted.payload.logConfig.endpoint, enteredViaLink ? 'link' : 'manual');
       }
-      mountDecryptedStore(res.code, res.revHash, res.decrypted);
+      mountDecryptedStore(res.code, res.revHash, res.decrypted, res.rawMasterBytes);
       showToast('Acceso confirmado · Bienvenido a Caracas Vap Shop');
     });
   }
@@ -1375,12 +1396,143 @@
         showToast('Resumen copiado');
       }
     });
+
+    /* ================= BOTÓN WHATSAPP CON REGISTRO OBLIGATORIO DE TELÉFONO ================= */
+    function openWaLeadModal(prefillNote) {
+      const modal = $('waLeadModal');
+      if (!modal) return;
+      const phoneInp = $('waLeadPhone');
+      const aliasInp = $('waLeadAlias');
+      const noteInp = $('waLeadNote');
+      const errEl = $('waLeadError');
+      if (errEl) errEl.classList.add('hidden');
+
+      try {
+        const savedPhone = sessionStorage.getItem('cvs_wa_user_phone') || '';
+        const savedAlias = sessionStorage.getItem('cvs_wa_user_alias') || '';
+        if (phoneInp && !phoneInp.value) {
+          phoneInp.value = savedPhone || ($('contactChannel')?.value === 'WhatsApp' ? ($('contactValue')?.value || '').trim() : '');
+        }
+        if (aliasInp && !aliasInp.value) {
+          aliasInp.value = savedAlias || ($('customerAlias')?.value || '').trim();
+        }
+      } catch (_e) {}
+
+      if (noteInp) {
+        if (prefillNote) {
+          noteInp.value = prefillNote;
+        } else if (!noteInp.value && state.cart.length) {
+          const itemsStr = state.cart.map((it) => it.cantidad + 'x ' + it.nombre + (it.variante ? ' (' + it.variante + ')' : '')).join(', ');
+          noteInp.value = 'Me interesa: ' + itemsStr;
+        }
+      }
+
+      modal.classList.remove('hidden');
+      document.body.classList.add('no-scroll');
+      if (phoneInp) setTimeout(() => phoneInp.focus(), 60);
+    }
+
+    function closeWaLeadModal() {
+      const modal = $('waLeadModal');
+      if (modal) modal.classList.add('hidden');
+      const pm = $('productModal');
+      const dr = $('cartDrawer');
+      if ((!pm || pm.classList.contains('hidden')) && (!dr || dr.classList.contains('hidden'))) {
+        document.body.classList.remove('no-scroll');
+      }
+    }
+
+    $('btnFloatWa')?.addEventListener('click', () => openWaLeadModal(''));
+    $('btnSendOrderWa')?.addEventListener('click', () => {
+      const summary = ($('orderSummaryText')?.value || '').trim();
+      openWaLeadModal(summary);
+    });
+    $('btnCloseWaModal')?.addEventListener('click', closeWaLeadModal);
+    $('waLeadModal')?.addEventListener('click', (e) => {
+      if (e.target === $('waLeadModal')) closeWaLeadModal();
+    });
+
+    $('waLeadForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = $('waLeadError');
+      const phoneInp = $('waLeadPhone');
+      const aliasInp = $('waLeadAlias');
+      const noteInp = $('waLeadNote');
+      const submitBtn = $('btnWaLeadSubmit');
+      if (errEl) errEl.classList.add('hidden');
+
+      const rawPhone = (phoneInp?.value || '').trim();
+      const digits = rawPhone.replace(/\D/g, '');
+      if (digits.length < 10 || digits.length > 15) {
+        if (errEl) {
+          errEl.textContent = 'Ingresa un número de WhatsApp válido (mínimo 10 dígitos, ej. 0412 1234567 o +58 414...).';
+          errEl.classList.remove('hidden');
+        }
+        phoneInp && phoneInp.focus();
+        return;
+      }
+
+      if (!WHATSAPP_DEST || !WHATSAPP_DEST.digits) {
+        if (errEl) {
+          errEl.textContent = 'WhatsApp no disponible temporalmente. Intenta de nuevo en unos momentos.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const alias = (aliasInp?.value || '').trim();
+      const note = (noteInp?.value || '').trim();
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Registrando y abriendo WhatsApp...';
+      }
+
+      try {
+        sessionStorage.setItem('cvs_wa_user_phone', rawPhone);
+        if (alias) sessionStorage.setItem('cvs_wa_user_alias', alias);
+      } catch (_e) {}
+
+      const ip = await fetchClientIp();
+      await sendEncryptedEvent(SESSION_MASTER_BYTES, LOG_ENDPOINT, {
+        type: 'wa_contact',
+        code: state.activeAccessCode || '',
+        phone: rawPhone,
+        phoneDigits: digits,
+        alias: alias,
+        note: note.slice(0, 600),
+        ip: ip || '',
+        device: detectDeviceSummary()
+      });
+
+      const msgLines = [
+        'Hola Caracas Vap Shop, vengo del catálogo web.',
+        'Clave: ' + (state.activeAccessCode || ''),
+        'Mi número: ' + rawPhone
+      ];
+      if (alias) msgLines.push('Nombre: ' + alias);
+      if (note) {
+        msgLines.push('');
+        msgLines.push(note);
+      }
+      const waUrl = 'https://wa.me/' + WHATSAPP_DEST.digits + '?text=' + encodeURIComponent(msgLines.join('\n'));
+
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Registrar mi número y abrir WhatsApp';
+      }
+      closeWaLeadModal();
+      showToast('Número registrado · Abriendo WhatsApp...');
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    });
   }
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeProductModal();
       closeCart();
+      const wm = $('waLeadModal');
+      if (wm) wm.classList.add('hidden');
     }
   });
 
