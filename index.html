@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+  <meta name="description" content="Caracas Vap Shop — Catálogo exclusivo de dispositivos de vapeo, pods, mods de colección, combos full, esencias y extractos premium con envío 100% discreto." />
+  <title>Caracas Vap Shop — Catálogo Oficial · Envíos Discretos en Venezuela</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Gate obligatorio +18 -->
+  <div class="age-gate" id="ageGate" role="dialog" aria-modal="true" aria-labelledby="ageTitle">
+    <div class="age-card">
+      <div class="brand-pill">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>CARACAS VAP SHOP · 100% ONLINE &amp; DISCRETO</span>
+      </div>
+      <span class="age-tag">Acceso Exclusivo +18</span>
+      <h2 id="ageTitle">¿Eres mayor de 18 años?</h2>
+      <p class="age-lead">
+        Este catálogo muestra dispositivos de vapeo, esencias con/sin nicotina y extractos exclusivamente para adultos mayores de edad.
+      </p>
+      <div class="age-warning" role="note">
+        <strong>Advertencia sanitaria y de privacidad:</strong> Algunos productos contienen nicotina (sustancia adictiva) o extractos para adultos. Venta estrictamente prohibida a menores de 18 años. Operamos 100% online bajo empaque discreto.
+      </div>
+      <div id="ageMainActions" class="age-actions">
+        <button type="button" class="btn btn-primary btn-lg" id="btnAgeYes">Sí, soy mayor de 18 años</button>
+        <button type="button" class="btn btn-ghost" id="btnAgeNo">No, soy menor de edad</button>
+      </div>
+      <div id="ageBlockedBox" class="age-blocked hidden" aria-live="polite">
+        <p><strong>Acceso restringido.</strong> Este sitio no está disponible para menores de 18 años.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra superior transparente -->
+  <div class="top-strip" role="region" aria-label="Condiciones de servicio">
+    <div class="container top-strip-inner">
+      <span>Nueva Mercancía Disponible</span>
+      <span class="sep" aria-hidden="true">•</span>
+      <span>100% Originales</span>
+      <span class="sep" aria-hidden="true">•</span>
+      <span>Delivery Caracas (8:00 AM – 11:00 PM)</span>
+      <span class="sep" aria-hidden="true">•</span>
+      <span>MRW / Zoom Nacional en caja sellada discreta</span>
+      <span class="sep" aria-hidden="true">•</span>
+      <span>100% Prepago · Venta +18</span>
+    </div>
+  </div>
+
+  <!-- Header Sticky -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#inicio" class="brand" aria-label="Caracas Vap Shop Inicio">
+        <span class="brand-mark" aria-hidden="true">CV</span>
+        <span class="brand-copy">
+          <strong>Caracas Vap Shop</strong>
+          <small>Catálogo Privado · Venezuela</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="#asesor">Asesor 3 Clics</a>
+        <a href="#catalogo">Catálogo</a>
+        <a href="#mayorista">Al Mayor</a>
+        <a href="#como-comprar">Cómo Comprar</a>
+        <a href="#faq">Dudas</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="currency-switch" role="group" aria-label="Seleccionar moneda">
+          <button type="button" class="cur-btn active" data-currency="USD" aria-pressed="true">USDT</button>
+          <button type="button" class="cur-btn" data-currency="BS" aria-pressed="false">Bs</button>
+        </div>
+        <button type="button" class="cart-trigger" id="btnOpenCart" aria-label="Abrir carrito de pedido">
+          <span class="cart-icon" aria-hidden="true">🛒</span>
+          <span class="cart-label">Pedido</span>
+          <span class="cart-count" id="cartCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="eyebrow">Nueva mercancía recién llegada · Stock real verificado</div>
+          <h1>Vapers, Mods de Colección y Extractos <span class="text-gradient">100% Originales</span></h1>
+          <p class="hero-sub">
+            Operamos <strong>100% online por seguridad y discreción</strong>. Explora todo nuestro inventario actualizado con precios claros en <strong>USDT y Bolívares</strong> y recibe hoy mismo con motorizado en Caracas o por MRW/Zoom a todo el país en empaque anónimo sellado.
+          </p>
+          <div class="hero-cta">
+            <a href="#catalogo" class="btn btn-primary btn-lg">Explorar Catálogo Completo</a>
+            <a href="#catalogo" class="btn btn-secondary btn-lg" id="btnHeroNuevos">Ver Mercancía Nueva</a>
+            <a href="#mayorista" class="btn btn-gold-outline btn-lg">Precios al Mayor</a>
+          </div>
+          <div class="hero-highlights" aria-label="Resumen comercial">
+            <div class="hl-item">
+              <strong>Desde $15 USDT</strong>
+              <span>Esencias 0% y 3 mg</span>
+            </div>
+            <div class="hl-item">
+              <strong>Desde $35 USDT</strong>
+              <span>Pods, XROS 6 y 20K–30K puffs</span>
+            </div>
+            <div class="hl-item">
+              <strong>Envío 100% Discreto</strong>
+              <span>Caja neutra sellada + guía</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="hero-showcase" aria-label="Nuevos ingresos y destacados">
+          <div class="showcase-card">
+            <div class="showcase-top">
+              <span class="badge badge-cyan">Nuevos Ingresos</span>
+              <span class="rate-pill" id="heroRatePill">Tasa USDT ref.: 1.096 Bs</span>
+            </div>
+            <div class="showcase-grid" id="heroShowcaseGrid"></div>
+            <p class="showcase-foot">
+              Toca cualquier equipo para ver galería multi-ángulo, sabores disponibles y precio en USDT / Bs.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Garantías operativas -->
+    <section class="trust-strip" aria-label="Garantías operativas">
+      <div class="container trust-grid">
+        <article class="trust-card">
+          <span class="trust-ico" aria-hidden="true">✓</span>
+          <div>
+            <h3>100% Originales</h3>
+            <p>Inventario real verificado antes de cada despacho. Cero réplicas ni equipos reconstruidos.</p>
+          </div>
+        </article>
+        <article class="trust-card">
+          <span class="trust-ico" aria-hidden="true">📦</span>
+          <div>
+            <h3>Empaque 100% Anónimo</h3>
+            <p>Caja neutra sellada sin logos externos ni referencias al contenido. Guía en vivo al despachar.</p>
+          </div>
+        </article>
+        <article class="trust-card">
+          <span class="trust-ico" aria-hidden="true">⚡</span>
+          <div>
+            <h3>Motorizado Hoy en Caracas</h3>
+            <p>Entregas rápidas todos los días de 8:00 AM a 11:00 PM o envíos nacionales MRW/Zoom (1–3 días).</p>
+          </div>
+        </article>
+        <article class="trust-card">
+          <span class="trust-ico" aria-hidden="true">🔒</span>
+          <div>
+            <h3>Privacidad y Prepago Seguro</h3>
+            <p>Solo Pago Móvil (Bs a tasa USDT) y Binance Pay (USDT). Datos entregados únicamente al confirmar tu pedido real.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Asesor rápido en 3 clics -->
+    <section class="section advisor-section" id="asesor" aria-labelledby="asesorTitle">
+      <div class="container">
+        <div class="advisor-shell">
+          <div class="section-head compact">
+            <span class="section-kicker">¿No sabes cuál elegir?</span>
+            <h2 id="asesorTitle">Encuentra tu equipo ideal en 3 clics</h2>
+            <p>Filtra por estilo y presupuesto para ver las mejores opciones disponibles hoy en Caracas Vap Shop.</p>
+          </div>
+
+          <div class="advisor-controls">
+            <div class="advisor-step">
+              <span class="step-label">1. ¿Qué experiencia buscas?</span>
+              <div class="chip-row" id="quizTypeRow" role="group" aria-label="Tipo de producto">
+                <button type="button" class="chip active" data-qtype="nuevo">Recién llegados</button>
+                <button type="button" class="chip" data-qtype="desechable">Desechable práctico</button>
+                <button type="button" class="chip" data-qtype="principiante">Empezar / 0% Nicotina</button>
+                <button type="button" class="chip" data-qtype="combo">Combo Full listo para usar</button>
+                <button type="button" class="chip" data-qtype="potente">Mod potente / Colección</button>
+                <button type="button" class="chip" data-qtype="extracto">Extractos Premium THC</button>
+              </div>
+            </div>
+
+            <div class="advisor-step">
+              <span class="step-label">2. Presupuesto aproximado</span>
+              <div class="chip-row" id="quizBudgetRow" role="group" aria-label="Presupuesto">
+                <button type="button" class="chip active" data-qbudget="any">Cualquier presupuesto</button>
+                <button type="button" class="chip" data-qbudget="low">Hasta $55</button>
+                <button type="button" class="chip" data-qbudget="mid">$56 a $110</button>
+                <button type="button" class="chip" data-qbudget="high">Más de $110</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="advisor-results" id="quizResults" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catálogo Completo -->
+    <section class="section catalog-section" id="catalogo" aria-labelledby="catalogoTitle">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Inventario actualizado · Nueva mercancía cargada</span>
+          <h2 id="catalogoTitle">Catálogo Disponible al Detal</h2>
+          <p>Compra desde <strong>1 unidad</strong>. Precios transparentes en USDT y equivalente en Bolívares.</p>
+        </div>
+
+        <div class="catalog-toolbar">
+          <div class="search-box">
+            <label for="searchInput" class="sr-only">Buscar producto, marca o sabor</label>
+            <span class="search-ico" aria-hidden="true">🔍</span>
+            <input type="search" id="searchInput" placeholder="Buscar marca, sabor o modelo (ej. Hannya, Argus, NeXLIM, Dovpo, XROS, Cali, Fume, Death Row)..." />
+            <button type="button" class="search-clear hidden" id="btnClearSearch" aria-label="Limpiar búsqueda">✕</button>
+          </div>
+
+          <div class="toolbar-right">
+            <label class="rate-box" for="rateInput">
+              <span>Tasa USDT (Bs):</span>
+              <input type="number" id="rateInput" min="1" step="0.5" value="1096" aria-label="Tasa USDT en Bolívares" />
+            </label>
+            <label class="sr-only" for="sortSelect">Ordenar catálogo</label>
+            <select id="sortSelect" class="sort-select" aria-label="Ordenar productos">
+              <option value="featured">Orden destacado</option>
+              <option value="price-asc">Precio: menor a mayor</option>
+              <option value="price-desc">Precio: mayor a menor</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-bar" id="categoryFilters" role="tablist" aria-label="Filtrar por categoría">
+          <button type="button" class="filter-btn active" data-cat="Todos" role="tab" aria-selected="true">Todos</button>
+          <button type="button" class="filter-btn filter-new" data-cat="NUEVOS" role="tab" aria-selected="false">Nuevos Ingresos</button>
+          <button type="button" class="filter-btn" data-cat="Desechables" role="tab" aria-selected="false">Desechables</button>
+          <button type="button" class="filter-btn" data-cat="Extractos Premium" role="tab" aria-selected="false">Extractos Premium</button>
+          <button type="button" class="filter-btn" data-cat="Equipos y Mods" role="tab" aria-selected="false">Equipos y Mods</button>
+          <button type="button" class="filter-btn" data-cat="Combos Full" role="tab" aria-selected="false">Combos Full</button>
+          <button type="button" class="filter-btn" data-cat="Esencias y Líquidos" role="tab" aria-selected="false">Esencias y Líquidos</button>
+          <button type="button" class="filter-btn" data-cat="Atomizadores y Tanques" role="tab" aria-selected="false">Atomizadores y Tanques</button>
+          <button type="button" class="filter-btn" data-cat="Baterías" role="tab" aria-selected="false">Baterías</button>
+          <button type="button" class="filter-btn filter-special" data-cat="SIN_NICOTINA" role="tab" aria-selected="false">0% Nicotina</button>
+          <button type="button" class="filter-btn filter-special" data-cat="ECONOMICOS" role="tab" aria-selected="false">Más Económicos</button>
+        </div>
+
+        <div class="catalog-meta">
+          <span id="catalogCountText">Mostrando catálogo...</span>
+          <span class="meta-note">Los equipos individuales no incluyen esencia salvo en Combos Full.</span>
+        </div>
+
+        <div class="product-grid" id="productGrid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Mayorista Oficial -->
+    <section class="section wholesale-section" id="mayorista" aria-labelledby="mayorTitle">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker kicker-gold">Tabla Oficial de Revendedores</span>
+          <h2 id="mayorTitle">Precios al Mayor Directos</h2>
+          <p>Tarifas oficiales sin intermediarios. Arma tu lote surtido y regístralo directo en tu pedido.</p>
+        </div>
+
+        <div class="wholesale-grid">
+          <article class="wholesale-card">
+            <span class="wh-ribbon">6 A 11 UDS</span>
+            <h3>Cali UL20000 (Lote Medio Mayor)</h3>
+            <p class="wh-desc">Ideal para reventa inmediata con los 7 sabores más pedidos.</p>
+            <div class="wh-price-box">
+              <span class="wh-old">Detal: $35 c/u</span>
+              <strong class="wh-price">$31 <small>USDT c/u</small></strong>
+              <span class="wh-save">Ahorras $4 por unidad · Desde 6 unidades</span>
+            </div>
+            <ul class="wh-list">
+              <li>Sabores surtidos a elección según preferencia</li>
+              <li>Despacho inmediato desde inventario real</li>
+              <li>Motorizado Caracas o MRW/Zoom nacional discreto</li>
+            </ul>
+            <div class="wh-controls">
+              <label for="caliMidQty">Cantidad (6–11):</label>
+              <div class="qty-inline">
+                <button type="button" class="qty-btn" id="btnCaliMidMinus" aria-label="Restar cantidad">−</button>
+                <input type="number" id="caliMidQty" min="6" max="11" value="6" />
+                <button type="button" class="qty-btn" id="btnCaliMidPlus" aria-label="Sumar cantidad">+</button>
+              </div>
+            </div>
+            <button type="button" class="btn btn-gold btn-block" id="btnAddCaliMid">
+              Agregar Lote Cali al Pedido (<span id="caliMidTotal">$186</span>)
+            </button>
+          </article>
+
+          <article class="wholesale-card wholesale-featured">
+            <span class="wh-ribbon">DESDE 12 UDS</span>
+            <h3>Lista Surtida Mayorista (12+ Desechables)</h3>
+            <p class="wh-desc">Combina libremente modelos a partir de 12 unidades totales para desbloquear precio mínimo oficial.</p>
+
+            <div class="wh-mix-list" id="whMixList"></div>
+
+            <div class="wh-summary-bar">
+              <div>
+                <span class="wh-sum-label">Total lote surtido:</span>
+                <strong id="whMixUnits">0 / 12 uds mín.</strong>
+              </div>
+              <div class="wh-sum-right">
+                <strong id="whMixTotal">$0 USDT</strong>
+                <small id="whMixSave">Ahorro: $0</small>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-gold btn-block" id="btnAddWhMix" disabled>
+              Selecciona al menos 12 unidades
+            </button>
+          </article>
+        </div>
+
+        <p class="wh-footnote">
+          ¿Buscas volumen en pods, mods de colección, tanques o esencias? Agrégalos al carrito e indícalo en tus notas para recibir cotización mayorista privada.
+        </p>
+      </div>
+    </section>
+
+    <!-- Cómo Comprar y Condiciones de Privacidad -->
+    <section class="section process-section" id="como-comprar" aria-labelledby="comoTitle">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Proceso confidencial y ordenado</span>
+          <h2 id="comoTitle">¿Cómo comprar en Caracas Vap Shop?</h2>
+          <p>Trabajamos 100% online por tu seguridad y la nuestra. Cero entregas personales, cero tienda física, 100% discreción.</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">01</span>
+            <h3>Elige tus productos</h3>
+            <p>Agrega al pedido los modelos, sabores y cantidades que realmente vas a comprar.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">02</span>
+            <h3>Registra tu pedido real</h3>
+            <p>Completa tu zona/agencia, alias y contacto (WhatsApp o Telegram) y confirma tu intención de compra.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">03</span>
+            <h3>Recibe los datos vigentes</h3>
+            <p>Solo tras confirmar tu pedido en la web se muestran los datos oficiales de Pago Móvil (Bs) o Binance Pay (USDT).</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">04</span>
+            <h3>Empaque anónimo y guía</h3>
+            <p>Validado tu pago, despachamos en caja sellada discreta con motorizado en Caracas o MRW/Zoom con guía de seguimiento.</p>
+          </article>
+        </div>
+
+        <div class="strict-warning-banner" role="alert">
+          <span class="sw-icon" aria-hidden="true">⚠️</span>
+          <div>
+            <strong>Política estricta sobre datos de pago y privacidad:</strong>
+            Por seguridad, <strong>no solicites los datos de pago a menos que ya estés decidido a concretar tu compra</strong>. Los datos de cuenta son confidenciales, rotativos y se asignan únicamente al momento de registrar un pedido confirmado en la web.
+          </div>
+        </div>
+
+        <div class="policy-cards">
+          <div class="policy-box">
+            <h3>Modalidades de Envío Discreto</h3>
+            <ul>
+              <li><strong>Delivery Motorizado Caracas:</strong> Todos los días de 8:00 AM a 11:00 PM. Costo adicional calculado según ubicación en Google Maps.</li>
+              <li><strong>Envíos Nacionales MRW / Zoom:</strong> A toda Venezuela en 1 a 3 días hábiles, empaque 100% discreto en caja sellada (cobro a destino).</li>
+              <li><strong>Encomiendas Express:</strong> Disponible para urgencias y fines de semana hacia el interior según ruta activa.</li>
+            </ul>
+          </div>
+          <div class="policy-box">
+            <h3>Únicos Métodos de Pago Aceptados (100% Prepago)</h3>
+            <ul>
+              <li><strong>Pago Móvil:</strong> En Bolívares calculado a la tasa USDT vigente del momento.</li>
+              <li><strong>Binance Pay:</strong> Pago directo en USDT sin comisiones adicionales.</li>
+            </ul>
+            <p class="policy-warn">Son nuestras únicas dos cuentas oficiales. No aceptamos Zelle, Zinli, efectivo/divisas físicas ni pago contra entrega.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section faq-section" id="faq" aria-labelledby="faqTitle">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Respuestas directas</span>
+          <h2 id="faqTitle">Preguntas Frecuentes</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>¿Por qué los datos de pago se entregan solo al confirmar el pedido?</summary>
+            <p>Por privacidad y protección tanto del cliente como de nuestra operación, no publicamos cuentas abiertas. Una vez confirmas tu pedido en la web, nuestro equipo te asigna en privado los datos vigentes exactos para tu método elegido.</p>
+          </details>
+          <details class="faq-item">
+            <summary>¿Tienen tienda física o hacen entregas personales?</summary>
+            <p>No hacemos entregas personales ni tenemos tienda física por seguridad. Operamos 100% online con motorizado en Caracas y MRW/Zoom a nivel nacional.</p>
+          </details>
+          <details class="faq-item">
+            <summary>¿Cómo llega empacado el pedido?</summary>
+            <p>Todos los despachos salen en caja sellada 100% discreta, sin logos ni textos que revelen el contenido, y te compartimos la guía o seguimiento al salir.</p>
+          </details>
+          <details class="faq-item">
+            <summary>¿Los equipos individuales traen esencia incluida?</summary>
+            <p>No. Los equipos en <strong>Equipos y Mods</strong> (incluidos los nuevos Argus P1, NeXLIM, Hannya y Dovpo) vienen sin esencia para que elijas la que prefieras. Si quieres todo listo desde el primer día, elige en <strong>Combos Full</strong>.</p>
+          </details>
+          <details class="faq-item">
+            <summary>¿Tienen opciones 0% sin nicotina?</summary>
+            <p>Sí. Combina cualquier pod recargable (como <strong>UWELL Caliburn $35</strong>, <strong>Vaporesso XROS 6 $35</strong> o <strong>VOOPOO Argus P1 $50</strong>) con nuestras <strong>Esencias 0% Sin Nicotina ($15)</strong>.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Caracas Vap Shop</strong>
+        <p>Operación 100% online y discreta · Atención todos los días de 8:00 AM a 11:00 PM.</p>
+      </div>
+      <p class="footer-legal">
+        Aviso Legal: Venta prohibida a menores de 18 años. Los productos con nicotina pueden causar dependencia. Garantizamos empaque 100% discreto en cada despacho; al confirmar tu orden asumes la responsabilidad de recepción en tu dirección o agencia seleccionada.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Modal Detalle de Producto + Galería Multi-Ángulo -->
+  <div class="modal-backdrop hidden" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <button type="button" class="modal-close" id="btnCloseModal" aria-label="Cerrar detalle de producto">✕</button>
+      <div class="modal-grid">
+        <div class="modal-media">
+          <div class="modal-main-img-wrap">
+            <img id="modalMainImg" src="" alt="" />
+          </div>
+          <div class="modal-thumbs" id="modalThumbs" role="list" aria-label="Galería de fotos"></div>
+        </div>
+        <div class="modal-info">
+          <span class="card-cat" id="modalCat"></span>
+          <h3 id="modalTitle"></h3>
+          <div class="modal-price-block">
+            <strong id="modalPriceMain"></strong>
+            <span id="modalPriceAlt"></span>
+          </div>
+          <p class="modal-desc" id="modalDesc"></p>
+          <div class="modal-specs" id="modalSpecs"></div>
+
+          <div class="modal-variants hidden" id="modalVariantsWrap">
+            <span class="step-label">Elige sabor / color / versión:</span>
+            <div class="variant-pills" id="modalVariants"></div>
+          </div>
+
+          <div class="modal-actions">
+            <div class="qty-inline">
+              <button type="button" class="qty-btn" id="btnModalMinus" aria-label="Disminuir cantidad">−</button>
+              <input type="number" id="modalQty" min="1" max="50" value="1" aria-label="Cantidad" />
+              <button type="button" class="qty-btn" id="btnModalPlus" aria-label="Aumentar cantidad">+</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-lg" id="btnModalAdd">Agregar al Pedido</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer Lateral de Carrito y Registro Privado de Pedido -->
+  <div class="drawer-backdrop hidden" id="cartBackdrop" aria-hidden="true"></div>
+  <aside class="cart-drawer hidden" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle">
+    <div class="drawer-head">
+      <h2 id="cartDrawerTitle">Tu Pedido · Caracas Vap Shop</h2>
+      <button type="button" class="modal-close static" id="btnCloseCart" aria-label="Cerrar carrito">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <div id="cartItems" class="cart-items"></div>
+
+      <form id="checkoutForm" class="checkout-form hidden" novalidate>
+        <h3>Datos de Entrega y Contacto Privado</h3>
+
+        <label class="field">
+          <span>Modalidad de entrega</span>
+          <select id="deliveryMode">
+            <option value="Delivery Motorizado en Caracas">Delivery Motorizado en Caracas (8 AM – 11 PM)</option>
+            <option value="Envío Nacional MRW">Envío Nacional MRW (Cobro a destino · Caja discreta)</option>
+            <option value="Envío Nacional Zoom">Envío Nacional Zoom (Cobro a destino · Caja discreta)</option>
+            <option value="Encomienda Express Fin de Semana">Encomienda Express (Interior / Fin de semana)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Zona en Caracas o Ciudad / Oficina MRW-Zoom *</span>
+          <input type="text" id="deliveryZone" placeholder="Ej: Chacao / Valencia MRW Prebo / San Cristóbal" required />
+        </label>
+
+        <label class="field">
+          <span>Nombre o Alias para tu pedido *</span>
+          <input type="text" id="customerAlias" placeholder="Ej: Alex / Alias discreto" required />
+        </label>
+
+        <div class="contact-pair">
+          <label class="field">
+            <span>Canal de contacto *</span>
+            <select id="contactChannel">
+              <option value="WhatsApp">WhatsApp</option>
+              <option value="Telegram">Telegram</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Tu número o @usuario *</span>
+            <input type="text" id="contactValue" placeholder="Ej: +58 412... o @usuario" required />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Método de pago (100% prepago — únicos métodos oficiales)</span>
+          <select id="paymentMethod">
+            <option value="PAGO_MOVIL">Pago Móvil (Bs a tasa USDT)</option>
+            <option value="BINANCE">Binance Pay (USDT)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Notas opcionales (sabores alternativos, referencia)</span>
+          <input type="text" id="customerNotes" placeholder="Opcional" />
+        </label>
+
+        <div class="totals-box">
+          <div class="tot-row">
+            <span>Subtotal productos:</span>
+            <strong id="totUsd">$0.00 USDT</strong>
+          </div>
+          <div class="tot-row tot-bs">
+            <span>Equivalente estimado en Bs:</span>
+            <strong id="totBs">0,00 Bs</strong>
+          </div>
+          <p class="tot-note">El costo de motorizado o agencia MRW/Zoom se confirma según tu zona exacta.</p>
+        </div>
+
+        <!-- ADVERTENCIA ESTRICTA DE SOLICITUD DE DATOS DE PAGO -->
+        <div class="payment-gate-warning" role="alert">
+          <strong>⚠️ ADVERTENCIA OBLIGATORIA:</strong>
+          No solicites los datos de pago a menos que vayas a realizar la compra ahora mismo. Esta información es confidencial y se entrega únicamente para pedidos reales registrados en esta web.
+        </div>
+
+        <label class="confirm-check" for="chkCommitPurchase">
+          <input type="checkbox" id="chkCommitPurchase" />
+          <span>Confirmo que estoy decidido a concretar mi compra ahora, que no solicito datos de pago sin intención real de compra y acepto el envío 100% discreto y prepago.</span>
+        </label>
+
+        <p class="privacy-disclosure">
+          Los datos de tu pedido se guardan de forma privada en BrewPage y solo pueden ser leídos por el equipo autorizado de Caracas Vap Shop.
+        </p>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnSubmitOrder" disabled>
+          Confirmar Pedido y Ver Datos de Pago
+        </button>
+
+        <div id="orderSummaryBox" class="order-summary hidden" aria-live="polite">
+          <div class="summary-head">
+            <strong id="orderRefBadge">Pedido registrado</strong>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCopyOrder">Copiar Resumen</button>
+          </div>
+          <p class="summary-status" id="orderSaveStatus"></p>
+
+          <!-- DATOS OFICIALES DE PAGO (SOLO VISIBLES TRAS CONFIRMAR PEDIDO REAL) -->
+          <div class="revealed-pay-card" id="revealedPayCard">
+            <div class="revealed-pay-head">
+              <strong id="revealedPayTitle">Datos Oficiales para tu Pago</strong>
+              <button type="button" class="btn btn-gold btn-sm" id="btnCopyPayData">Copiar Datos</button>
+            </div>
+            <div class="revealed-pay-body" id="revealedPayBody"></div>
+            <p class="revealed-pay-warn">
+              ⚠️ Uso exclusivo para este pedido confirmado. Al realizar tu pago, envía la captura del comprobante junto con el resumen de abajo para validar y despachar de inmediato.
+            </p>
+          </div>
+
+          <textarea id="orderSummaryText" rows="8" readonly aria-label="Resumen de pedido generado"></textarea>
+          <p class="summary-hint">
+            Guarda tu comprobante y copia este resumen para enviarlo por el canal oficial al reportar tu pago.
+          </p>
+        </div>
+      </form>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- BrewPage Page Data SDK (almacenamiento privado de pedidos, solo legible por el dueño) -->
+  <script src="https://brewpage.app/js/state.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
