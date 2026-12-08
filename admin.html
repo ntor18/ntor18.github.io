@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
   <link rel="icon" type="image/png" href="img/logo.png" />
-  <title>Panel Admin — Bóveda Cifrada · Caracas Vap Shop</title>
+  <title>Panel Admin — Monitor en Vivo y Base de Clientes · Caracas Vap Shop</title>
   <style>
     :root {
       --bg: #07090f;
@@ -29,80 +29,147 @@
       background: var(--bg);
       color: var(--txt);
       line-height: 1.5;
-      padding: 20px;
+      padding: 18px;
     }
-    .wrap { max-width: 980px; margin: 0 auto; }
+    .wrap { max-width: 1180px; margin: 0 auto; }
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 12px; margin-bottom: 22px;
-      padding-bottom: 16px; border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border);
     }
-    .topbar h1 { font-size: 20px; font-weight: 800; }
+    .topbar h1 { font-size: 19px; font-weight: 800; }
     .topbar small { display: block; color: var(--muted); font-size: 12px; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7;
+    }
+    .live-pill.offline { background: rgba(245,158,11,.14); border-color: rgba(245,158,11,.4); color: #fcd34d; }
+    .live-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: #10b981;
+      box-shadow: 0 0 0 0 rgba(16,185,129,0.7); animation: pulseDot 1.8s infinite;
+    }
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
+      100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+    }
+    .nav-tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+    }
+    .nav-tab {
+      border: 1px solid var(--border); background: var(--elev); color: var(--soft);
+      padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .nav-tab.active {
+      background: linear-gradient(135deg, rgba(0,229,255,.22), rgba(124,58,237,.22));
+      border-color: var(--cyan); color: #fff;
+    }
     .card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 20px; margin-bottom: 18px;
+      border-radius: 16px; padding: 18px; margin-bottom: 16px;
     }
-    .card h2 { font-size: 16px; margin-bottom: 6px; color: var(--cyan); }
-    .card p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .card h2 { font-size: 15.5px; margin-bottom: 5px; color: var(--cyan); }
+    .card p { font-size: 12.8px; color: var(--muted); margin-bottom: 12px; }
     label { display: block; font-size: 12.5px; font-weight: 700; color: var(--soft); margin-bottom: 6px; }
     input[type="password"], input[type="text"], input[type="number"], select, textarea {
-      width: 100%; padding: 11px 12px; border-radius: 10px;
+      width: 100%; padding: 10px 12px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--bg);
-      color: var(--txt); font-size: 14px; font-family: inherit;
+      color: var(--txt); font-size: 13.5px; font-family: inherit;
     }
-    textarea { min-height: 88px; font-family: Consolas, monospace; font-size: 13px; }
+    textarea { min-height: 84px; font-family: Consolas, monospace; font-size: 12.8px; }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .btn {
-      border: 1px solid transparent; border-radius: 10px; padding: 10px 16px;
-      font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+      border: 1px solid transparent; border-radius: 10px; padding: 9px 14px;
+      font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
     }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: linear-gradient(135deg, #00e5ff, #7c3aed); color: #050811; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-ok { background: var(--ok); color: #04130c; }
     .btn-ghost { background: transparent; border-color: var(--border); color: var(--soft); }
-    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-sm { padding: 5px 9px; font-size: 11.8px; }
     .status-bar {
-      padding: 12px 14px; border-radius: 12px; margin-bottom: 16px;
+      padding: 11px 14px; border-radius: 12px; margin-bottom: 14px;
       font-size: 13px; font-weight: 600; display: none;
     }
     .status-bar.show { display: block; }
     .status-bar.ok { background: rgba(16,185,129,.15); border: 1px solid rgba(16,185,129,.4); color: #a7f3d0; }
     .status-bar.err { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.4); color: #fecaca; }
-    .pill-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpi { background: var(--elev); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi span { display: block; font-size: 11px; color: var(--muted); }
+    .kpi strong { font-size: 21px; color: var(--txt); }
+    .kpi-live { border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.08); }
+    .kpi-live strong { color: #34d399; }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
     .pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 10px; border-radius: 999px; font-family: Consolas, monospace;
-      font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 10px; border-radius: 999px; font-family: Consolas, monospace;
+      font-size: 11.8px; font-weight: 700;
     }
     .pill-rev { background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.45); color: #fecaca; }
     .pill-allow { background: rgba(16,185,129,.16); border: 1px solid rgba(16,185,129,.45); color: #a7f3d0; }
-    .pill button {
-      border: none; background: transparent; color: inherit;
-      cursor: pointer; font-weight: 900; font-size: 14px; line-height: 1;
+    .pill button { border: none; background: transparent; color: inherit; cursor: pointer; font-weight: 900; font-size: 14px; line-height: 1; }
+    .chip-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+    .chip {
+      border: 1px solid var(--border); background: var(--elev); color: var(--soft);
+      padding: 5px 10px; border-radius: 999px; font-size: 11.8px; font-weight: 700; cursor: pointer;
     }
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
-    .kpi { background: var(--elev); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    .kpi span { display: block; font-size: 11.5px; color: var(--muted); }
-    .kpi strong { font-size: 22px; color: var(--txt); }
+    .chip.active { border-color: var(--cyan); background: rgba(0,229,255,.15); color: #ecfeff; }
     .check-result {
-      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
-      font-size: 13px; font-weight: 700; display: none;
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; display: none;
     }
     .check-result.show { display: block; }
     .check-result.active { background: rgba(16,185,129,.14); border: 1px solid rgba(16,185,129,.4); color: #6ee7b7; }
     .check-result.blocked { background: rgba(239,68,68,.14); border: 1px solid rgba(239,68,68,.4); color: #fca5a5; }
     .check-result.missing { background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.4); color: #fcd34d; }
-    .log-table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; }
-    table.log-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    table.log-tbl th, table.log-tbl td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-    table.log-tbl th { background: var(--elev); color: var(--muted); position: sticky; top: 0; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+    .log-table-wrap { overflow-x: auto; max-height: 420px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 10px; }
+    table.log-tbl { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+    table.log-tbl th, table.log-tbl td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    table.log-tbl th { background: var(--elev); color: var(--muted); position: sticky; top: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; z-index: 1; }
     table.log-tbl code { font-family: Consolas, monospace; color: var(--cyan); font-weight: 700; }
+    .tag {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      font-size: 10.8px; font-weight: 800; white-space: nowrap;
+    }
+    .tag-live { background: rgba(16,185,129,.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,.45); }
+    .tag-view { background: rgba(0,229,255,.15); color: #67e8f9; border: 1px solid rgba(0,229,255,.35); }
+    .tag-cart { background: rgba(245,158,11,.18); color: #fde68a; border: 1px solid rgba(245,158,11,.45); }
+    .tag-order { background: rgba(16,185,129,.22); color: #a7f3d0; border: 1px solid rgba(16,185,129,.5); }
+    .tag-wa { background: rgba(37,211,102,.18); color: #86efac; border: 1px solid rgba(37,211,102,.45); }
+    .tag-search { background: rgba(124,58,237,.2); color: #ddd6fe; border: 1px solid rgba(124,58,237,.45); }
+    .tag-login { background: rgba(148,163,184,.16); color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); }
+    .live-user-card {
+      background: var(--elev); border: 1px solid rgba(16,185,129,.35);
+      border-radius: 12px; padding: 11px 13px; margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .metric-bar-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 12.5px;
+    }
+    .metric-bar-row:last-child { border-bottom: none; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(2,6,18,.8); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .modal-panel {
+      width: min(920px, 100%); max-height: 90vh; overflow-y: auto;
+      background: var(--card); border: 1px solid rgba(0,229,255,.35);
+      border-radius: 18px; padding: 20px; position: relative;
+    }
+    .timeline-item {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 12.5px;
+    }
+    .timeline-time { color: var(--muted); font-size: 11.3px; min-width: 132px; font-family: Consolas, monospace; }
     .hidden { display: none !important; }
-    @media (max-width: 780px) { .grid-2, .kpi-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
   </style>
 </head>
 <body>
@@ -111,11 +178,12 @@
       <div style="display:flex;align-items:center;gap:12px;">
         <img src="img/logo.png" alt="Caracas Vap Shop" style="width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 10px rgba(0,229,255,.28));" />
         <div>
-          <h1>Panel Admin — Bóveda Cifrada AES-256-GCM</h1>
-          <small>Control estricto de códigos SuperApp, revocación criptográfica e IPs en vivo</small>
+          <h1>Panel Admin — Control en Vivo y Base de Clientes</h1>
+          <small>Usuarios conectados ahora, medidor de acciones, expedientes individuales y bóveda AES-256-GCM</small>
         </div>
       </div>
       <div class="row">
+        <span id="sseStatusPill" class="live-pill offline hidden"><span class="live-dot"></span><span id="sseStatusText">Conectando en vivo...</span></span>
         <a href="/" class="btn btn-ghost btn-sm" style="text-decoration:none;">Ver Tienda</a>
         <button type="button" class="btn btn-ghost btn-sm hidden" id="btnLogout">Cerrar sesión</button>
       </div>
@@ -126,7 +194,7 @@
     <!-- LOGIN CON TOKEN DE GITHUB -->
     <section class="card" id="loginCard">
       <h2>Acceso Administrador</h2>
-      <p>Ingresa tu token personal de GitHub (<code>ntor18</code>, permiso <code>repo</code>) para desbloquear la bóveda privada (<code>cvs-vault-keys</code>) y administrar accesos en vivo. Nunca se guarda en el repositorio público.</p>
+      <p>Ingresa tu token personal de GitHub (<code>ntor18</code>, permiso <code>repo</code>) para desbloquear la bóveda privada (<code>cvs-vault-keys</code>), ver usuarios en vivo y consultar la base de datos individual de clientes.</p>
       <div style="margin-bottom:12px;">
         <label for="tokenInput">GitHub Personal Access Token</label>
         <input type="password" id="tokenInput" placeholder="Pega tu token personal de GitHub" autocomplete="off" />
@@ -137,163 +205,340 @@
     <!-- PANEL PRINCIPAL -->
     <main id="adminPanel" class="hidden">
       <div class="kpi-grid">
-        <div class="kpi">
-          <span>Estado del sitio</span>
-          <strong id="kpiSiteState">Activo</strong>
+        <div class="kpi kpi-live">
+          <span>🟢 Usuarios en Vivo</span>
+          <strong id="kpiLiveNow">0</strong>
         </div>
         <div class="kpi">
-          <span>Claves activas (bóveda)</span>
+          <span>📊 Acciones Totales</span>
+          <strong id="kpiTotalActions">0</strong>
+        </div>
+        <div class="kpi">
+          <span>🗂️ Clientes en BD</span>
+          <strong id="kpiTotalClients">0</strong>
+        </div>
+        <div class="kpi">
+          <span>🔑 Claves Activas</span>
           <strong id="kpiActive">0</strong>
         </div>
         <div class="kpi">
-          <span>Spam + Revocadas</span>
+          <span>🚫 Revocadas</span>
           <strong id="kpiRevoked">0</strong>
         </div>
         <div class="kpi">
-          <span>IPs bloqueadas</span>
-          <strong id="kpiIps">0</strong>
+          <span>Estado Sitio / IPs</span>
+          <strong id="kpiSiteState" style="font-size:17px;">Activo · 0 IP</strong>
         </div>
       </div>
 
-      <!-- REGISTRO DE INICIOS DE SESIÓN EN LA WEB -->
-      <section class="card">
-        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
-          <div>
-            <h2 style="margin-bottom:2px;">Registro de Códigos que Iniciaron Sesión</h2>
-            <p style="margin-bottom:0;">Cada inicio de sesión válido llega cifrado de extremo a extremo (AES-256-GCM) y se archiva en tu bóveda privada.</p>
+      <!-- PESTAÑAS DE NAVEGACIÓN -->
+      <div class="nav-tabs" role="tablist">
+        <button type="button" class="nav-tab active" data-tab="live">🟢 Monitor en Vivo y Acciones</button>
+        <button type="button" class="nav-tab" data-tab="clients">🗂️ Base de Datos de Clientes</button>
+        <button type="button" class="nav-tab" data-tab="logins">🔐 Inicios de Sesión y WhatsApp</button>
+        <button type="button" class="nav-tab" data-tab="security">🛡️ Claves, IPs y Enlaces</button>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- TAB 1: MONITOR EN VIVO Y MEDIDOR DE ACCIONES              -->
+      <!-- ========================================================= -->
+      <div id="tab-live" class="tab-pane">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+          <div style="font-size:12.5px;color:var(--muted);">
+            Stream cifrado AES-256-GCM en tiempo real. Cada visita, búsqueda, producto visto, carrito, copia de pago y pedido aparece al instante.
           </div>
           <div class="row">
-            <span id="kpiLoginsBadge" style="font-size:12px;color:var(--soft);font-weight:700;">0 accesos · 0 códigos únicos</span>
-            <button type="button" class="btn btn-primary btn-sm" id="btnRefreshLogins">🔄 Actualizar Registro</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnRefreshAll">🔄 Sincronizar y Archivar</button>
           </div>
         </div>
-        <div class="row" style="margin-top:8px;">
-          <input type="text" id="loginSearchInput" placeholder="Filtrar por código, IP o dispositivo..." style="flex:1;min-width:200px;" />
-        </div>
-        <div class="log-table-wrap">
-          <table class="log-tbl">
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Fecha / Hora</th>
-                <th>IP</th>
-                <th>Dispositivo</th>
-                <th>Vía</th>
-                <th>Accesos</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="loginLogsTbody">
-              <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Cargando registro de inicios de sesión...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
 
-      <!-- TELÉFONOS CAPTADOS POR EL BOTÓN WHATSAPP -->
-      <section class="card">
-        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
-          <div>
-            <h2 style="margin-bottom:2px;color:#25d366;">Teléfonos Captados (Botón WhatsApp)</h2>
-            <p style="margin-bottom:0;">Cada cliente que pulsa el botón de WhatsApp en la web debe registrar su número primero. Toda la información llega cifrada y se guarda aquí permanentemente.</p>
-          </div>
-          <span id="kpiWaContactsBadge" style="font-size:12px;color:#6ee7b7;font-weight:700;">0 teléfonos captados</span>
-        </div>
-        <div class="row" style="margin-top:8px;">
-          <input type="text" id="waContactsSearchInput" placeholder="Filtrar por código, teléfono, alias o consulta..." style="flex:1;min-width:200px;" />
-        </div>
-        <div class="log-table-wrap">
-          <table class="log-tbl">
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Teléfono WhatsApp</th>
-                <th>Nombre / Alias</th>
-                <th>Consulta / Pedido</th>
-                <th>Fecha / Hora</th>
-                <th>IP</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="waContactsTbody">
-              <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Aún no hay teléfonos registrados desde el botón WhatsApp.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- BUSCAR / VERIFICAR UN CÓDIGO + PAUSA -->
-      <div class="grid-2">
-        <section class="card">
-          <h2>Verificar Estado de un Código</h2>
-          <p>Comprueba al instante si un código de la SuperApp está activo en la bóveda, bloqueado por Spam/revocado o aún no sincronizado.</p>
-          <div class="row">
-            <input type="text" id="lookupCodeInput" placeholder="Ej: ENC-123456" style="flex:1;min-width:170px;text-transform:uppercase;" />
-            <button type="button" class="btn btn-primary" id="btnLookupCode">Verificar</button>
-          </div>
-          <div id="lookupResult" class="check-result"></div>
-        </section>
-
-        <section class="card">
-          <h2>Control General y Seguridad</h2>
-          <p>Modo activo: <strong>Bóveda Cifrada Estricta (AES-256-GCM + PBKDF2)</strong>. Solo los códigos registrados en la bóveda pueden descifrar el catálogo y las cuentas.</p>
-          <div class="row" style="justify-content:space-between;padding-top:8px;">
-            <div>
-              <strong style="font-size:13.5px;">Pausa Total de Emergencia</strong>
-              <div style="font-size:12px;color:var(--muted);">Cierra el acceso incluso a clientes con clave válida.</div>
+        <div class="grid-2">
+          <!-- USUARIOS EN VIVO AHORA -->
+          <section class="card">
+            <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+              <div>
+                <h2 style="color:#34d399;margin-bottom:2px;">🟢 Usuarios Conectados Ahora</h2>
+                <p style="margin-bottom:0;">Sesiones con actividad en los últimos 100 segundos.</p>
+              </div>
+              <span id="liveCountLabel" class="tag tag-live">0 en vivo</span>
             </div>
-            <button type="button" class="btn btn-danger" id="btnTogglePause">Pausar Catálogo</button>
+            <div id="liveUsersList" style="margin-top:10px;max-height:360px;overflow-y:auto;">
+              <div style="color:var(--muted);font-size:13px;padding:18px;text-align:center;">Sin usuarios activos en este instante.</div>
+            </div>
+          </section>
+
+          <!-- MEDIDOR DE ACCIONES + TOP PRODUCTOS / BÚSQUEDAS -->
+          <section class="card">
+            <h2>📊 Medidor de Acciones e Interés</h2>
+            <p>Resumen acumulado de comportamiento real en el catálogo web.</p>
+            <div class="grid-3" style="margin-bottom:12px;">
+              <div class="kpi"><span>👁️ Vistas Producto</span><strong id="mProdViews">0</strong></div>
+              <div class="kpi"><span>🛒 Carrito</span><strong id="mAddCart">0</strong></div>
+              <div class="kpi"><span>📦 Pedidos / Pagos</span><strong id="mOrdersPay">0</strong></div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <div style="font-size:11.5px;font-weight:800;color:var(--cyan);margin-bottom:6px;text-transform:uppercase;">Top Productos Vistos</div>
+                <div id="topProductsList" style="font-size:12.2px;color:var(--soft);">Sin datos todavía.</div>
+              </div>
+              <div>
+                <div style="font-size:11.5px;font-weight:800;color:#c4b5fd;margin-bottom:6px;text-transform:uppercase;">Top Búsquedas</div>
+                <div id="topSearchesList" style="font-size:12.2px;color:var(--soft);">Sin datos todavía.</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- FLUJO DE ACCIONES EN VIVO -->
+        <section class="card">
+          <div class="row" style="justify-content:space-between;">
+            <div>
+              <h2>⚡ Flujo de Acciones Individuales en Vivo</h2>
+              <p style="margin-bottom:4px;">Registro cronológico cifrado de cada interacción dentro del catálogo.</p>
+            </div>
+            <input type="text" id="actionsSearchInput" placeholder="Filtrar por código, producto, IP o búsqueda..." style="width:280px;" />
+          </div>
+          <div class="chip-bar" id="actionTypeChips">
+            <button type="button" class="chip active" data-act-filter="all">Todas</button>
+            <button type="button" class="chip" data-act-filter="order_pay">📦 Pedidos y Copias Pago</button>
+            <button type="button" class="chip" data-act-filter="cart">🛒 Carrito</button>
+            <button type="button" class="chip" data-act-filter="product_view">👁️ Productos Vistos</button>
+            <button type="button" class="chip" data-act-filter="search">🔍 Búsquedas</button>
+            <button type="button" class="chip" data-act-filter="wa">💬 WhatsApp</button>
+            <button type="button" class="chip" data-act-filter="login">🔑 Logins</button>
+          </div>
+          <div class="log-table-wrap">
+            <table class="log-tbl">
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th>Cliente / Código</th>
+                  <th>Acción</th>
+                  <th>Detalle</th>
+                  <th>Dispositivo · IP</th>
+                  <th>Ficha</th>
+                </tr>
+              </thead>
+              <tbody id="liveActionsTbody">
+                <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;">Cargando flujo de acciones...</td></tr>
+              </tbody>
+            </table>
           </div>
         </section>
       </div>
 
-      <div class="grid-2">
-        <!-- REVOCAR CÓDIGOS -->
+      <!-- ========================================================= -->
+      <!-- TAB 2: BASE DE DATOS INDIVIDUAL DE CLIENTES               -->
+      <!-- ========================================================= -->
+      <div id="tab-clients" class="tab-pane hidden">
         <section class="card">
-          <h2>Revocar / Bloquear Claves (Spam o Abuso)</h2>
-          <p>Pega uno o varios códigos (uno por línea). Se destruye su llave en <code>vault.enc.json</code> y su hash SHA-256 pasa a lista negra al instante.</p>
-          <textarea id="revokeInput" placeholder="ENC-123456&#10;VAPE0001"></textarea>
-          <div class="row" style="margin-top:10px;">
-            <button type="button" class="btn btn-danger" id="btnRevoke">Revocar y Bloquear</button>
+          <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+            <div>
+              <h2 style="margin-bottom:2px;">🗂️ Base de Datos Individual de Clientes</h2>
+              <p style="margin-bottom:0;">Cada cliente consolidado con sus inicios de sesión, teléfonos captados, dispositivos, pantallas, IPs, productos vistos, carrito y pedidos.</p>
+            </div>
+            <div class="row">
+              <span id="clientsCountBadge" style="font-size:12px;color:var(--soft);font-weight:700;">0 clientes</span>
+              <button type="button" class="btn btn-ok btn-sm" id="btnExportClientsCsv">⬇️ Exportar CSV</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnRefreshClients">🔄 Actualizar</button>
+            </div>
           </div>
-          <div id="revokedList" class="pill-list"></div>
-        </section>
 
-        <!-- AUTORIZAR CLAVES NUEVAS -->
-        <section class="card">
-          <h2>Autorizar Nuevas Claves (SuperApp / VIP)</h2>
-          <p>Agrega códigos nuevos recién creados en la SuperApp o claves VIP. Se cifran con PBKDF2-SHA256 en tu navegador y se agregan a la bóveda en vivo.</p>
-          <textarea id="allowInput" placeholder="ENC-099999&#10;VIP-CARACAS"></textarea>
-          <div class="row" style="margin-top:10px;">
-            <button type="button" class="btn btn-ok" id="btnAllow">Cifrar y Autorizar</button>
+          <div class="row" style="margin-top:8px;">
+            <input type="text" id="clientDbSearch" placeholder="Buscar por código, teléfono, nombre/alias, IP, dispositivo, zona o producto..." style="flex:1;min-width:240px;" />
           </div>
-          <div id="allowedList" class="pill-list"></div>
+          <div class="chip-bar" id="clientDbFilters">
+            <button type="button" class="chip active" data-cli-filter="all">Todos</button>
+            <button type="button" class="chip" data-cli-filter="live">🟢 En Vivo Ahora</button>
+            <button type="button" class="chip" data-cli-filter="phone">📱 Con Teléfono</button>
+            <button type="button" class="chip" data-cli-filter="buyer">🛒 Con Carrito / Pedido</button>
+            <button type="button" class="chip" data-cli-filter="actions">👁️ Con Acciones Registradas</button>
+          </div>
+
+          <div class="log-table-wrap" style="max-height:540px;">
+            <table class="log-tbl">
+              <thead>
+                <tr>
+                  <th>Código / Estado</th>
+                  <th>Nombre y Teléfono(s)</th>
+                  <th>Inicios Sesión</th>
+                  <th>Dispositivo(s) · IP(s)</th>
+                  <th>Acciones Individuales</th>
+                  <th>Última Actividad</th>
+                  <th>Expediente</th>
+                </tr>
+              </thead>
+              <tbody id="clientDbTbody">
+                <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Construyendo base de datos de clientes...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </section>
       </div>
 
-      <div class="grid-2">
-        <!-- BLOQUEO DE IPS -->
+      <!-- ========================================================= -->
+      <!-- TAB 3: REGISTRO RAW DE INICIOS DE SESIÓN + TELÉFONOS WA   -->
+      <!-- ========================================================= -->
+      <div id="tab-logins" class="tab-pane hidden">
         <section class="card">
-          <h2>IPs Bloqueadas (Hash SHA-256 público)</h2>
-          <p>Las IPs se guardan hasheadas en el sitio público y legibles solo en tu repositorio privado.</p>
-          <textarea id="blockIpInput" placeholder="190.200.10.25&#10;186.14.22.90"></textarea>
-          <div class="row" style="margin-top:10px;">
-            <button type="button" class="btn btn-danger" id="btnBlockIp">Bloquear IPs</button>
+          <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+            <div>
+              <h2 style="margin-bottom:2px;">Registro de Inicios de Sesión en la Web</h2>
+              <p style="margin-bottom:0;">Historial completo de cada acceso con clave válida archivado en tu bóveda privada.</p>
+            </div>
+            <div class="row">
+              <span id="kpiLoginsBadge" style="font-size:12px;color:var(--soft);font-weight:700;">0 accesos · 0 códigos únicos</span>
+              <button type="button" class="btn btn-primary btn-sm" id="btnRefreshLogins">🔄 Actualizar Registro</button>
+            </div>
           </div>
-          <div id="blockedIpsList" class="pill-list"></div>
+          <div class="row" style="margin-top:8px;">
+            <input type="text" id="loginSearchInput" placeholder="Filtrar por código, IP o dispositivo..." style="flex:1;min-width:200px;" />
+          </div>
+          <div class="log-table-wrap">
+            <table class="log-tbl">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Fecha / Hora</th>
+                  <th>IP</th>
+                  <th>Dispositivo / Pantalla</th>
+                  <th>Vía</th>
+                  <th>Accesos</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="loginLogsTbody">
+                <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Cargando registro...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
-        <!-- ENLACE DIRECTO -->
         <section class="card">
-          <h2>Generar Enlace Directo con Clave</h2>
-          <p>Crea un link con el código prellenado (la web borra el código de la barra de direcciones apenas abre).</p>
-          <div class="row" style="margin-top:12px;">
-            <input type="text" id="quickLinkCode" placeholder="Ej: ENC-123456" style="flex:1;min-width:180px;text-transform:uppercase;" />
-            <button type="button" class="btn btn-primary" id="btnCopyQuickLink">Copiar Enlace</button>
+          <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+            <div>
+              <h2 style="margin-bottom:2px;color:#25d366;">Teléfonos Captados (Botón WhatsApp)</h2>
+              <p style="margin-bottom:0;">Números registrados antes de abrir el chat de WhatsApp, vinculados automáticamente a cada código.</p>
+            </div>
+            <span id="kpiWaContactsBadge" style="font-size:12px;color:#6ee7b7;font-weight:700;">0 teléfonos captados</span>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <input type="text" id="waContactsSearchInput" placeholder="Filtrar por código, teléfono, alias o consulta..." style="flex:1;min-width:200px;" />
+          </div>
+          <div class="log-table-wrap">
+            <table class="log-tbl">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Teléfono WhatsApp</th>
+                  <th>Nombre / Alias</th>
+                  <th>Consulta / Pedido</th>
+                  <th>Fecha / Hora</th>
+                  <th>IP</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="waContactsTbody">
+                <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Aún no hay teléfonos registrados.</td></tr>
+              </tbody>
+            </table>
           </div>
         </section>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- TAB 4: CONTROL DE CLAVES, IPS, PAUSA Y ENLACES            -->
+      <!-- ========================================================= -->
+      <div id="tab-security" class="tab-pane hidden">
+        <div class="grid-2">
+          <section class="card">
+            <h2>Verificar Estado de un Código</h2>
+            <p>Comprueba al instante si un código está activo en la bóveda, revocado o aún no sincronizado.</p>
+            <div class="row">
+              <input type="text" id="lookupCodeInput" placeholder="Ej: ENC-123456" style="flex:1;min-width:170px;text-transform:uppercase;" />
+              <button type="button" class="btn btn-primary" id="btnLookupCode">Verificar</button>
+            </div>
+            <div id="lookupResult" class="check-result"></div>
+          </section>
+
+          <section class="card">
+            <h2>Control General y Seguridad</h2>
+            <p>Modo activo: <strong>Bóveda Cifrada Estricta (AES-256-GCM + PBKDF2)</strong>.</p>
+            <div class="row" style="justify-content:space-between;padding-top:8px;">
+              <div>
+                <strong style="font-size:13.5px;">Pausa Total de Emergencia</strong>
+                <div style="font-size:12px;color:var(--muted);">Cierra el acceso incluso a clientes con clave válida.</div>
+              </div>
+              <button type="button" class="btn btn-danger" id="btnTogglePause">Pausar Catálogo</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="card">
+            <h2>Revocar / Bloquear Claves (Spam o Abuso)</h2>
+            <p>Pega uno o varios códigos (uno por línea). Se destruye su llave en <code>vault.enc.json</code> y pasa a lista negra al instante.</p>
+            <textarea id="revokeInput" placeholder="ENC-123456&#10;VAPE0001"></textarea>
+            <div class="row" style="margin-top:10px;">
+              <button type="button" class="btn btn-danger" id="btnRevoke">Revocar y Bloquear</button>
+            </div>
+            <div id="revokedList" class="pill-list"></div>
+          </section>
+
+          <section class="card">
+            <h2>Autorizar Nuevas Claves (SuperApp / VIP)</h2>
+            <p>Agrega códigos nuevos recién creados en la SuperApp o claves VIP. Se cifran con PBKDF2-SHA256 y se publican en vivo.</p>
+            <textarea id="allowInput" placeholder="ENC-099999&#10;VIP-CARACAS"></textarea>
+            <div class="row" style="margin-top:10px;">
+              <button type="button" class="btn btn-ok" id="btnAllow">Cifrar y Autorizar</button>
+            </div>
+            <div id="allowedList" class="pill-list"></div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="card">
+            <h2>IPs Bloqueadas (Hash SHA-256 público)</h2>
+            <p>Las IPs se guardan hasheadas en el sitio público y legibles solo en tu repositorio privado.</p>
+            <textarea id="blockIpInput" placeholder="190.200.10.25&#10;186.14.22.90"></textarea>
+            <div class="row" style="margin-top:10px;">
+              <button type="button" class="btn btn-danger" id="btnBlockIp">Bloquear IPs</button>
+            </div>
+            <div id="blockedIpsList" class="pill-list"></div>
+          </section>
+
+          <section class="card">
+            <h2>Generar Enlace Directo con Clave</h2>
+            <p>Crea un link con el código prellenado (la web borra el código de la barra de direcciones apenas abre).</p>
+            <div class="row" style="margin-top:12px;">
+              <input type="text" id="quickLinkCode" placeholder="Ej: ENC-123456" style="flex:1;min-width:180px;text-transform:uppercase;" />
+              <button type="button" class="btn btn-primary" id="btnCopyQuickLink">Copiar Enlace</button>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
+  </div>
+
+  <!-- MODAL EXPEDIENTE INDIVIDUAL DEL CLIENTE -->
+  <div id="clientDossierModal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="dossierTitle">
+    <div class="modal-panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:10px;">
+        <div>
+          <h2 id="dossierTitle" style="font-size:18px;color:var(--cyan);margin-bottom:2px;">Expediente del Cliente</h2>
+          <div id="dossierSubtitle" style="font-size:12px;color:var(--muted);"></div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnDossierJson">⬇️ JSON</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnDossierRevoke">Revocar Clave</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnCloseDossier">✕ Cerrar</button>
+        </div>
+      </div>
+      <div id="dossierSummaryGrid" class="grid-3" style="margin-bottom:14px;"></div>
+      <div id="dossierDetailsCard" class="card" style="background:var(--elev);margin-bottom:14px;padding:14px;"></div>
+      <h3 style="font-size:14px;color:var(--cyan);margin-bottom:8px;">Línea de Tiempo Individual (Inicios de Sesión y Acciones)</h3>
+      <div id="dossierTimeline" style="max-height:360px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;background:var(--bg);"></div>
+    </div>
   </div>
 
   <script>
@@ -307,6 +552,7 @@
       const OWNER = 'ntor18';
       const PUB_REPO = 'ntor18.github.io';
       const PRIV_REPO = 'cvs-vault-keys';
+      const LIVE_WINDOW_MS = 100000;
 
       let token = '';
       let accessSha = '';
@@ -317,8 +563,19 @@
       let accessCfg = null;
       let vaultObj = null;
       let privState = null;
+
       let loginLogs = [];
       let waContacts = [];
+      let webActions = [];
+      let presenceBySid = new Map(); // sid -> { code, sid, status, page, activeItem, cartCount, ip, device, screen, tsMs }
+      let clientDbMap = new Map();   // code -> aggregated profile
+      let sseSource = null;
+      let logCryptoKeyCache = null;
+      let pendingArchiveTimer = null;
+      let dirtyUnsaved = 0;
+      let actionFilter = 'all';
+      let clientFilter = 'all';
+      let activeDossierCode = '';
 
       function $(id) { return document.getElementById(id); }
 
@@ -367,13 +624,8 @@
         return btoa(bin);
       }
 
-      function b64DecodeUtf8(b64) {
-        return new TextDecoder('utf-8').decode(b64ToBytes(b64));
-      }
-
-      function b64EncodeUtf8(str) {
-        return bytesToB64(new TextEncoder().encode(str));
-      }
+      function b64DecodeUtf8(b64) { return new TextDecoder('utf-8').decode(b64ToBytes(b64)); }
+      function b64EncodeUtf8(str) { return bytesToB64(new TextEncoder().encode(str)); }
 
       async function sha256Hex(str) {
         const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str || '')));
@@ -383,17 +635,9 @@
         return hex;
       }
 
-      async function codeLookupId(normCode) {
-        return (await sha256Hex(privState.idSalt + ':key:' + normCode)).slice(0, 16);
-      }
-
-      async function codeRevHash(normCode) {
-        return sha256Hex(privState.idSalt + ':rev:' + normCode);
-      }
-
-      async function ipHash(ip) {
-        return sha256Hex(privState.idSalt + ':ip:' + String(ip || '').trim());
-      }
+      async function codeLookupId(normCode) { return (await sha256Hex(privState.idSalt + ':key:' + normCode)).slice(0, 16); }
+      async function codeRevHash(normCode) { return sha256Hex(privState.idSalt + ':rev:' + normCode); }
+      async function ipHash(ip) { return sha256Hex(privState.idSalt + ':ip:' + String(ip || '').trim()); }
 
       async function wrapMasterKeyBrowser(normCode) {
         const masterBytes = b64ToBytes(privState.masterKeyB64);
@@ -417,18 +661,13 @@
 
       async function ghGetFile(repo, filePath) {
         const url = 'https://api.github.com/repos/' + OWNER + '/' + repo + '/contents/' + filePath + '?t=' + Date.now();
-        const res = await fetch(url, {
-          headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }
-        });
+        const res = await fetch(url, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
         if (!res.ok) throw new Error('Error leyendo ' + repo + '/' + filePath + ' (HTTP ' + res.status + ')');
         const data = await res.json();
         let text = '';
-        if (data.content) {
-          text = b64DecodeUtf8(data.content);
-        } else if (data.git_url) {
-          const blobRes = await fetch(data.git_url, {
-            headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }
-          });
+        if (data.content) text = b64DecodeUtf8(data.content);
+        else if (data.git_url) {
+          const blobRes = await fetch(data.git_url, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
           if (!blobRes.ok) throw new Error('Error leyendo blob ' + filePath);
           const blob = await blobRes.json();
           text = b64DecodeUtf8(blob.content);
@@ -442,11 +681,7 @@
         if (sha) body.sha = sha;
         const res = await fetch(url, {
           method: 'PUT',
-          headers: {
-            Authorization: 'Bearer ' + token,
-            Accept: 'application/vnd.github+json',
-            'Content-Type': 'application/json'
-          },
+          headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
           body: JSON.stringify(body)
         });
         if (!res.ok) {
@@ -458,13 +693,15 @@
       }
 
       async function deriveLogCryptoKey() {
+        if (logCryptoKeyCache) return logCryptoKeyCache;
         const masterBytes = b64ToBytes(privState.masterKeyB64);
         const suffix = new TextEncoder().encode(':login-log-v2');
         const combined = new Uint8Array(masterBytes.length + suffix.length);
         combined.set(masterBytes, 0);
         combined.set(suffix, masterBytes.length);
         const raw = await crypto.subtle.digest('SHA-256', combined);
-        return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']);
+        logCryptoKeyCache = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']);
+        return logCryptoKeyCache;
       }
 
       async function decryptLogBlob(logKey, msgStr) {
@@ -480,14 +717,542 @@
         }
       }
 
+      function pageLabel(p) {
+        if (p === 'mayorista') return 'Catálogo Al Mayor';
+        if (p === 'info') return 'Envíos y Pago';
+        return 'Catálogo al Detal';
+      }
+
+      function formatActionMeta(act) {
+        const d = act.detail || {};
+        switch (act.action) {
+          case 'product_view':
+            return { cls: 'tag-view', label: '👁️ Vio producto', text: (d.nombre || 'Producto') + (d.precio ? ' ($' + d.precio + ')' : '') };
+          case 'add_cart':
+            return { cls: 'tag-cart', label: '🛒 Agregó carrito', text: (d.qty || 1) + 'x ' + (d.nombre || '') + (d.variante ? ' [' + d.variante + ']' : '') + (d.totalUsd ? ' — $' + d.totalUsd : '') };
+          case 'open_cart':
+            return { cls: 'tag-cart', label: '🛍️ Abrió carrito', text: (d.items || 0) + ' uds · $' + (d.subtotalUsd || 0) + ' USDT' };
+          case 'copy_pay':
+            return { cls: 'tag-order', label: '💳 Copió datos pago', text: (d.payMethod || 'PAGO_MOVIL') + ' · $' + (d.subtotalUsd || 0) + ' USDT' };
+          case 'copy_order':
+            return { cls: 'tag-order', label: '📋 Copió resumen', text: d.ref || 'Pedido' };
+          case 'order_submit':
+            return { cls: 'tag-order', label: '📦 Generó pedido', text: (d.orderRef || '') + ' · $' + (d.subtotalUsd || 0) + ' · ' + (d.alias || '') + ' (' + (d.contactValue || '') + ') · ' + (d.zone || '') };
+          case 'search':
+            return { cls: 'tag-search', label: '🔍 Buscó', text: '"' + (d.query || '') + '" (' + (d.results !== undefined ? d.results : '?') + ' resultados)' };
+          case 'filter':
+            return { cls: 'tag-search', label: '🏷️ Filtro', text: 'Categoría: ' + (d.category || '') };
+          case 'page_view':
+            return { cls: 'tag-login', label: '🧭 Sección', text: pageLabel(d.page || act.page) };
+          case 'wa_open':
+            return { cls: 'tag-wa', label: '💬 Abrió WhatsApp', text: d.source === 'order_summary' ? 'Desde resumen de pedido' : 'Botón flotante WhatsApp' };
+          default:
+            return { cls: 'tag-login', label: '⚡ ' + (act.action || 'Acción'), text: JSON.stringify(d).slice(0, 90) };
+        }
+      }
+
+      function timeAgo(tsMs) {
+        const sec = Math.max(0, Math.round((Date.now() - tsMs) / 1000));
+        if (sec < 60) return 'hace ' + sec + 's';
+        const min = Math.floor(sec / 60);
+        if (min < 60) return 'hace ' + min + 'm';
+        const hr = Math.floor(min / 60);
+        if (hr < 24) return 'hace ' + hr + 'h';
+        return 'hace ' + Math.floor(hr / 24) + 'd';
+      }
+
+      function ingestDecryptedEvent(dec, isRealtime) {
+        if (!dec || !dec.id) return false;
+        const tsIso = String(dec.ts || new Date().toISOString());
+        const tsMs = Date.parse(tsIso) || Date.now();
+        const code = normalizeCode(dec.code || '');
+
+        if (dec.type === 'heartbeat') {
+          const sid = String(dec.sid || code || dec.id);
+          const prev = presenceBySid.get(sid);
+          if (!prev || tsMs >= prev.tsMs) {
+            presenceBySid.set(sid, {
+              sid: sid,
+              code: code,
+              status: String(dec.status || 'online'),
+              page: String(dec.page || 'detal'),
+              activeItem: String(dec.activeItem || ''),
+              cartCount: Number(dec.cartCount) || 0,
+              ip: String(dec.ip || ''),
+              device: String(dec.device || ''),
+              screen: String(dec.screen || ''),
+              tsMs: tsMs
+            });
+          }
+          return false; // heartbeats stay in live presence RAM, not archived permanently
+        }
+
+        // Any live action/login/wa also updates presence if recent!
+        if (code && (Date.now() - tsMs) < LIVE_WINDOW_MS * 2) {
+          const sid = String(dec.sid || code);
+          const prev = presenceBySid.get(sid);
+          if (!prev || tsMs >= prev.tsMs) {
+            presenceBySid.set(sid, {
+              sid: sid,
+              code: code,
+              status: 'online',
+              page: String(dec.page || (prev && prev.page) || 'detal'),
+              activeItem: String((dec.detail && dec.detail.nombre) || (prev && prev.activeItem) || ''),
+              cartCount: Number(prev ? prev.cartCount : 0),
+              ip: String(dec.ip || (prev && prev.ip) || ''),
+              device: String(dec.device || (prev && prev.device) || ''),
+              screen: String(dec.screen || (prev && prev.screen) || ''),
+              tsMs: tsMs
+            });
+          }
+        }
+
+        if (dec.type === 'wa_contact') {
+          if (waContacts.some(function (x) { return x.id === dec.id; })) return false;
+          waContacts.unshift({
+            id: String(dec.id),
+            code: code,
+            phone: String(dec.phone || ''),
+            phoneDigits: String(dec.phoneDigits || ''),
+            alias: String(dec.alias || ''),
+            note: String(dec.note || ''),
+            ip: String(dec.ip || ''),
+            device: String(dec.device || ''),
+            ts: tsIso
+          });
+          if (isRealtime) dirtyUnsaved++;
+          return true;
+        }
+
+        if (dec.type === 'action') {
+          if (webActions.some(function (x) { return x.id === dec.id; })) return false;
+          webActions.unshift({
+            id: String(dec.id),
+            code: code,
+            sid: String(dec.sid || ''),
+            action: String(dec.action || 'event'),
+            page: String(dec.page || 'detal'),
+            detail: dec.detail || {},
+            ip: String(dec.ip || ''),
+            device: String(dec.device || ''),
+            screen: String(dec.screen || ''),
+            ts: tsIso
+          });
+          if (isRealtime) dirtyUnsaved++;
+          return true;
+        }
+
+        // Default: login event (type === 'login' or legacy)
+        if (code && !loginLogs.some(function (x) { return x.id === dec.id; })) {
+          loginLogs.unshift({
+            id: String(dec.id),
+            code: code,
+            sid: String(dec.sid || ''),
+            ip: String(dec.ip || ''),
+            device: String(dec.device || ''),
+            screen: String(dec.screen || ''),
+            tz: String(dec.tz || ''),
+            via: String(dec.via || 'manual'),
+            ts: tsIso
+          });
+          if (isRealtime) dirtyUnsaved++;
+          return true;
+        }
+        return false;
+      }
+
+      function getLiveSessions() {
+        const now = Date.now();
+        const active = [];
+        presenceBySid.forEach(function (p) {
+          if (p.status !== 'away' && (now - p.tsMs) <= LIVE_WINDOW_MS) {
+            active.push(p);
+          }
+        });
+        active.sort(function (a, b) { return b.tsMs - a.tsMs; });
+        return active;
+      }
+
+      function rebuildClientDatabase() {
+        const map = new Map();
+        function getCli(code) {
+          const c = normalizeCode(code || 'SIN-CODIGO') || 'SIN-CODIGO';
+          if (!map.has(c)) {
+            map.set(c, {
+              code: c,
+              aliases: new Set(),
+              phones: new Set(),
+              zones: new Set(),
+              payMethods: new Set(),
+              ips: new Set(),
+              devices: new Set(),
+              screens: new Set(),
+              productsViewed: new Set(),
+              searches: new Set(),
+              cartAdds: 0,
+              orders: 0,
+              payCopies: 0,
+              logins: 0,
+              waSubmits: 0,
+              firstSeen: '',
+              lastSeen: '',
+              timeline: []
+            });
+          }
+          return map.get(c);
+        }
+
+        function touchTime(cli, ts) {
+          if (!ts) return;
+          if (!cli.firstSeen || ts < cli.firstSeen) cli.firstSeen = ts;
+          if (!cli.lastSeen || ts > cli.lastSeen) cli.lastSeen = ts;
+        }
+
+        for (const ev of loginLogs) {
+          const cli = getCli(ev.code);
+          cli.logins++;
+          if (ev.ip) cli.ips.add(ev.ip);
+          if (ev.device) cli.devices.add(ev.device);
+          if (ev.screen) cli.screens.add(ev.screen);
+          touchTime(cli, ev.ts);
+          cli.timeline.push({
+            ts: ev.ts,
+            kind: 'login',
+            cls: 'tag-login',
+            label: '🔑 Inicio de sesión',
+            text: 'Vía ' + (ev.via === 'link' ? 'Enlace ?k=' : 'Manual') + (ev.screen ? ' · Pantalla ' + ev.screen : ''),
+            ip: ev.ip || '',
+            device: ev.device || ''
+          });
+        }
+
+        for (const wc of waContacts) {
+          const cli = getCli(wc.code);
+          cli.waSubmits++;
+          if (wc.phone) cli.phones.add(wc.phone);
+          if (wc.alias) cli.aliases.add(wc.alias);
+          if (wc.ip) cli.ips.add(wc.ip);
+          if (wc.device) cli.devices.add(wc.device);
+          touchTime(cli, wc.ts);
+          cli.timeline.push({
+            ts: wc.ts,
+            kind: 'wa_contact',
+            cls: 'tag-wa',
+            label: '💬 WhatsApp captado',
+            text: (wc.phone || '') + (wc.alias ? ' (' + wc.alias + ')' : '') + (wc.note ? ' — ' + wc.note : ''),
+            ip: wc.ip || '',
+            device: wc.device || ''
+          });
+        }
+
+        for (const act of webActions) {
+          const cli = getCli(act.code);
+          const d = act.detail || {};
+          if (act.ip) cli.ips.add(act.ip);
+          if (act.device) cli.devices.add(act.device);
+          if (act.screen) cli.screens.add(act.screen);
+          touchTime(cli, act.ts);
+          if (act.action === 'product_view' && d.nombre) cli.productsViewed.add(d.nombre);
+          if (act.action === 'search' && d.query) cli.searches.add(d.query);
+          if (act.action === 'add_cart') cli.cartAdds++;
+          if (act.action === 'copy_pay') {
+            cli.payCopies++;
+            if (d.payMethod) cli.payMethods.add(d.payMethod);
+          }
+          if (act.action === 'order_submit') {
+            cli.orders++;
+            if (d.alias) cli.aliases.add(d.alias);
+            if (d.contactValue) cli.phones.add((d.contactChannel ? d.contactChannel + ': ' : '') + d.contactValue);
+            if (d.zone) cli.zones.add(d.zone);
+            if (d.payMethod) cli.payMethods.add(d.payMethod);
+          }
+          const meta = formatActionMeta(act);
+          cli.timeline.push({
+            ts: act.ts,
+            kind: act.action,
+            cls: meta.cls,
+            label: meta.label,
+            text: meta.text,
+            ip: act.ip || '',
+            device: act.device || ''
+          });
+        }
+
+        map.forEach(function (cli) {
+          cli.timeline.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); });
+        });
+        clientDbMap = map;
+      }
+
+      function renderLiveMonitor() {
+        const live = getLiveSessions();
+        const uniqueLiveCodes = new Set(live.map(function (x) { return x.code || x.sid; }));
+        $('kpiLiveNow').textContent = String(uniqueLiveCodes.size);
+        $('liveCountLabel').textContent = uniqueLiveCodes.size + ' en vivo (' + live.length + ' sesión/es)';
+        $('kpiTotalActions').textContent = String(webActions.length + loginLogs.length + waContacts.length);
+        $('kpiTotalClients').textContent = String(clientDbMap.size);
+
+        const wrap = $('liveUsersList');
+        if (!live.length) {
+          wrap.innerHTML = '<div style="color:var(--muted);font-size:12.8px;padding:18px;text-align:center;">Sin usuarios activos en los últimos 100 segundos. Apenas entre un cliente aparecerá aquí en tiempo real.</div>';
+        } else {
+          wrap.innerHTML = live.map(function (u) {
+            const cli = clientDbMap.get(u.code);
+            const aliasStr = cli && cli.aliases.size ? Array.from(cli.aliases)[0] : '';
+            const phoneStr = cli && cli.phones.size ? Array.from(cli.phones)[0] : '';
+            return (
+              '<div class="live-user-card">' +
+              '<div>' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<span class="live-dot" style="width:8px;height:8px;"></span>' +
+              '<code>' + esc(u.code || 'Visitante') + '</code>' +
+              (aliasStr ? '<strong style="font-size:13px;">' + esc(aliasStr) + '</strong>' : '') +
+              (phoneStr ? '<span style="color:#6ee7b7;font-size:12px;font-weight:700;">' + esc(phoneStr) + '</span>' : '') +
+              '<span class="tag tag-live">' + esc(timeAgo(u.tsMs)) + '</span>' +
+              '</div>' +
+              '<div style="font-size:12px;color:var(--soft);margin-top:4px;">' +
+              'Viendo: <strong>' + esc(u.activeItem ? u.activeItem : pageLabel(u.page)) + '</strong>' +
+              (u.cartCount > 0 ? ' · <span style="color:#fde68a;">🛒 ' + u.cartCount + ' en carrito</span>' : '') +
+              '</div>' +
+              '<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">' +
+              esc(u.device || '—') + (u.screen ? ' (' + esc(u.screen) + ')' : '') + ' · IP: ' + esc(u.ip || '—') +
+              '</div>' +
+              '</div>' +
+              '<div class="row">' +
+              (u.code ? '<button type="button" class="btn btn-primary btn-sm" data-open-dossier="' + esc(u.code) + '">📂 Ficha</button>' : '') +
+              '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        // Action Metrics + Top Products + Top Searches
+        let prodViews = 0, addCarts = 0, ordersPay = 0;
+        const prodCount = {};
+        const searchCount = {};
+        for (const a of webActions) {
+          if (a.action === 'product_view') {
+            prodViews++;
+            const n = a.detail && a.detail.nombre;
+            if (n) prodCount[n] = (prodCount[n] || 0) + 1;
+          } else if (a.action === 'add_cart') {
+            addCarts++;
+          } else if (a.action === 'order_submit' || a.action === 'copy_pay') {
+            ordersPay++;
+          } else if (a.action === 'search') {
+            const q = String((a.detail && a.detail.query) || '').trim().toLowerCase();
+            if (q) searchCount[q] = (searchCount[q] || 0) + 1;
+          }
+        }
+        $('mProdViews').textContent = String(prodViews);
+        $('mAddCart').textContent = String(addCarts);
+        $('mOrdersPay').textContent = String(ordersPay);
+
+        const topProds = Object.entries(prodCount).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+        $('topProductsList').innerHTML = topProds.length
+          ? topProds.map(function (kv) { return '<div class="metric-bar-row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(kv[0]) + '</span><strong>' + kv[1] + '</strong></div>'; }).join('')
+          : '<span style="color:var(--muted);">Aún sin vistas de productos.</span>';
+
+        const topSearches = Object.entries(searchCount).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+        $('topSearchesList').innerHTML = topSearches.length
+          ? topSearches.map(function (kv) { return '<div class="metric-bar-row"><span>"' + esc(kv[0]) + '"</span><strong>' + kv[1] + '</strong></div>'; }).join('')
+          : '<span style="color:var(--muted);">Aún sin búsquedas.</span>';
+
+        renderLiveActionsFeed();
+      }
+
+      function renderLiveActionsFeed() {
+        const tbody = $('liveActionsTbody');
+        if (!tbody) return;
+        const q = String($('actionsSearchInput')?.value || '').trim().toLowerCase();
+
+        // Combine actions + logins + waContacts into one unified real-time stream
+        const unified = [];
+        for (const a of webActions) {
+          const m = formatActionMeta(a);
+          unified.push({ ts: a.ts, code: a.code, type: a.action, cls: m.cls, label: m.label, text: m.text, ip: a.ip, device: a.device });
+        }
+        for (const l of loginLogs) {
+          unified.push({ ts: l.ts, code: l.code, type: 'login', cls: 'tag-login', label: '🔑 Inicio sesión', text: 'Vía ' + (l.via === 'link' ? 'Enlace ?k=' : 'Manual') + (l.screen ? ' · ' + l.screen : ''), ip: l.ip, device: l.device });
+        }
+        for (const w of waContacts) {
+          unified.push({ ts: w.ts, code: w.code, type: 'wa_contact', cls: 'tag-wa', label: '💬 Botón WA', text: (w.phone || '') + (w.alias ? ' (' + w.alias + ')' : '') + (w.note ? ' — ' + w.note : ''), ip: w.ip, device: w.device });
+        }
+        unified.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); });
+
+        const filtered = unified.filter(function (ev) {
+          if (actionFilter === 'order_pay' && !['order_submit', 'copy_pay', 'copy_order'].includes(ev.type)) return false;
+          if (actionFilter === 'cart' && !['add_cart', 'open_cart'].includes(ev.type)) return false;
+          if (actionFilter === 'product_view' && ev.type !== 'product_view') return false;
+          if (actionFilter === 'search' && !['search', 'filter'].includes(ev.type)) return false;
+          if (actionFilter === 'wa' && !['wa_contact', 'wa_open'].includes(ev.type)) return false;
+          if (actionFilter === 'login' && ev.type !== 'login') return false;
+          if (q) {
+            const hay = (ev.code + ' ' + ev.label + ' ' + ev.text + ' ' + (ev.ip || '') + ' ' + (ev.device || '')).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;">Sin acciones registradas con ese filtro.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.slice(0, 250).map(function (ev) {
+          const dt = ev.ts ? new Date(ev.ts).toLocaleString('es-VE') : '—';
+          return (
+            '<tr>' +
+            '<td style="white-space:nowrap;font-size:11.5px;color:var(--muted);">' + esc(dt) + '</td>' +
+            '<td><code>' + esc(ev.code || '—') + '</code></td>' +
+            '<td><span class="tag ' + ev.cls + '">' + esc(ev.label) + '</span></td>' +
+            '<td style="max-width:340px;white-space:normal;word-break:break-word;">' + esc(ev.text) + '</td>' +
+            '<td style="font-size:11.5px;color:var(--muted);white-space:nowrap;">' + esc(ev.device || '—') + ' · ' + esc(ev.ip || '—') + '</td>' +
+            '<td>' + (ev.code ? '<button type="button" class="btn btn-ghost btn-sm" data-open-dossier="' + esc(ev.code) + '">📂 Ver</button>' : '') + '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      function renderClientDatabase() {
+        const tbody = $('clientDbTbody');
+        if (!tbody) return;
+        const q = String($('clientDbSearch')?.value || '').trim().toLowerCase();
+        const liveCodes = new Set(getLiveSessions().map(function (u) { return u.code; }));
+
+        const list = Array.from(clientDbMap.values()).sort(function (a, b) {
+          const aLive = liveCodes.has(a.code) ? 1 : 0;
+          const bLive = liveCodes.has(b.code) ? 1 : 0;
+          if (aLive !== bLive) return bLive - aLive;
+          return String(b.lastSeen || '').localeCompare(String(a.lastSeen || ''));
+        });
+
+        const filtered = list.filter(function (cli) {
+          if (clientFilter === 'live' && !liveCodes.has(cli.code)) return false;
+          if (clientFilter === 'phone' && cli.phones.size === 0) return false;
+          if (clientFilter === 'buyer' && cli.cartAdds === 0 && cli.orders === 0 && cli.payCopies === 0) return false;
+          if (clientFilter === 'actions' && cli.productsViewed.size === 0 && cli.searches.size === 0 && cli.cartAdds === 0 && cli.orders === 0) return false;
+          if (q) {
+            const hay = [
+              cli.code,
+              Array.from(cli.aliases).join(' '),
+              Array.from(cli.phones).join(' '),
+              Array.from(cli.zones).join(' '),
+              Array.from(cli.ips).join(' '),
+              Array.from(cli.devices).join(' '),
+              Array.from(cli.productsViewed).join(' '),
+              Array.from(cli.searches).join(' ')
+            ].join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        $('clientsCountBadge').textContent = filtered.length + ' de ' + list.length + ' cliente(s)';
+
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">No hay clientes con ese filtro.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.slice(0, 400).map(function (cli) {
+          const isLive = liveCodes.has(cli.code);
+          const isRev = (privState.revokedCodes || []).includes(cli.code);
+          const aliases = Array.from(cli.aliases).join(', ');
+          const phones = Array.from(cli.phones).join(' / ');
+          const devs = Array.from(cli.devices).slice(0, 2).join(', ');
+          const ips = Array.from(cli.ips).slice(0, 2).join(', ');
+          const lastDt = cli.lastSeen ? new Date(cli.lastSeen).toLocaleString('es-VE') : '—';
+          return (
+            '<tr>' +
+            '<td>' +
+            (isLive ? '<span class="tag tag-live" style="margin-right:4px;">🟢 VIVO</span>' : '') +
+            '<code>' + esc(cli.code) + '</code>' +
+            (isRev ? '<div style="color:#fca5a5;font-size:10.5px;font-weight:700;">REVOCADA</div>' : '') +
+            '</td>' +
+            '<td>' +
+            (aliases ? '<div><strong>' + esc(aliases) + '</strong></div>' : '') +
+            (phones ? '<div style="color:#6ee7b7;font-weight:700;">' + esc(phones) + '</div>' : '<span style="color:var(--muted);">Sin teléfono aún</span>') +
+            '</td>' +
+            '<td><strong>' + cli.logins + '</strong> inicio(s)' + (cli.waSubmits ? '<div style="font-size:11px;color:#86efac;">' + cli.waSubmits + ' WA</div>' : '') + '</td>' +
+            '<td style="font-size:11.5px;">' +
+            '<div>' + esc(devs || '—') + '</div>' +
+            '<div style="color:var(--muted);">' + esc(ips || '—') + '</div>' +
+            '</td>' +
+            '<td style="font-size:11.5px;white-space:nowrap;">' +
+            '<span class="tag tag-view">' + cli.productsViewed.size + ' vistas</span> ' +
+            '<span class="tag tag-cart">' + cli.cartAdds + ' carrito</span> ' +
+            '<span class="tag tag-order">' + cli.orders + ' ped.</span>' +
+            '</td>' +
+            '<td style="font-size:11.5px;color:var(--muted);white-space:nowrap;">' + esc(lastDt) + '</td>' +
+            '<td><button type="button" class="btn btn-primary btn-sm" data-open-dossier="' + esc(cli.code) + '">📂 Ver Ficha</button></td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      function openClientDossier(code) {
+        const c = normalizeCode(code);
+        const cli = clientDbMap.get(c);
+        if (!cli) return showStatus('No se encontró expediente para ' + c, true);
+        activeDossierCode = c;
+        const liveCodes = new Set(getLiveSessions().map(function (u) { return u.code; }));
+        const isLive = liveCodes.has(c);
+        const isRev = (privState.revokedCodes || []).includes(c);
+
+        $('dossierTitle').textContent = 'Expediente: ' + c + (cli.aliases.size ? ' — ' + Array.from(cli.aliases).join(', ') : '');
+        $('dossierSubtitle').textContent = (isLive ? '🟢 EN VIVO AHORA · ' : '') + (isRev ? '🚫 CLAVE REVOCADA · ' : '✅ Clave Activa · ') +
+          'Primera vez: ' + (cli.firstSeen ? new Date(cli.firstSeen).toLocaleString('es-VE') : '—') +
+          ' · Última actividad: ' + (cli.lastSeen ? new Date(cli.lastSeen).toLocaleString('es-VE') : '—');
+
+        $('dossierSummaryGrid').innerHTML =
+          '<div class="kpi"><span>Inicios de Sesión</span><strong>' + cli.logins + '</strong></div>' +
+          '<div class="kpi"><span>Productos Vistos / Carrito</span><strong>' + cli.productsViewed.size + ' / ' + cli.cartAdds + '</strong></div>' +
+          '<div class="kpi"><span>Pedidos / Copias Pago</span><strong>' + cli.orders + ' / ' + cli.payCopies + '</strong></div>';
+
+        const phonesArr = Array.from(cli.phones);
+        $('dossierDetailsCard').innerHTML =
+          '<div class="grid-2" style="font-size:12.8px;">' +
+          '<div>' +
+          '<div><strong style="color:var(--cyan);">Teléfono(s):</strong> ' + (phonesArr.length ? '<span style="color:#6ee7b7;font-weight:700;">' + esc(phonesArr.join(' · ')) + '</span>' : '<span style="color:var(--muted);">No registrado todavía</span>') + '</div>' +
+          '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Alias / Nombre:</strong> ' + esc(Array.from(cli.aliases).join(', ') || '—') + '</div>' +
+          '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Zona(s) Entrega:</strong> ' + esc(Array.from(cli.zones).join(', ') || '—') + '</div>' +
+          '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Método(s) de Pago:</strong> ' + esc(Array.from(cli.payMethods).join(', ') || '—') + '</div>' +
+          '</div>' +
+          '<div>' +
+          '<div><strong style="color:var(--cyan);">Dispositivo(s):</strong> ' + esc(Array.from(cli.devices).join(', ') || '—') + '</div>' +
+          '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Pantalla(s):</strong> ' + esc(Array.from(cli.screens).join(', ') || '—') + '</div>' +
+          '<div style="margin-top:4px;"><strong style="color:var(--cyan);">IP(s):</strong> ' + esc(Array.from(cli.ips).join(', ') || '—') + '</div>' +
+          '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Búsquedas:</strong> ' + esc(Array.from(cli.searches).join(', ') || '—') + '</div>' +
+          '</div>' +
+          '</div>' +
+          (cli.productsViewed.size ? '<div style="margin-top:8px;font-size:12.2px;"><strong style="color:var(--cyan);">Productos consultados:</strong> ' + esc(Array.from(cli.productsViewed).join(' · ')) + '</div>' : '');
+
+        $('dossierTimeline').innerHTML = cli.timeline.length
+          ? cli.timeline.map(function (ev) {
+              const dt = ev.ts ? new Date(ev.ts).toLocaleString('es-VE') : '—';
+              return (
+                '<div class="timeline-item">' +
+                '<span class="timeline-time">' + esc(dt) + '</span>' +
+                '<span class="tag ' + ev.cls + '">' + esc(ev.label) + '</span>' +
+                '<div style="flex:1;min-width:0;">' +
+                '<div>' + esc(ev.text) + '</div>' +
+                '<div style="font-size:11px;color:var(--muted);">' + esc(ev.device || '—') + (ev.ip ? ' · IP: ' + esc(ev.ip) : '') + '</div>' +
+                '</div>' +
+                '</div>'
+              );
+            }).join('')
+          : '<div style="padding:18px;text-align:center;color:var(--muted);">Sin eventos detallados.</div>';
+
+        $('clientDossierModal').classList.remove('hidden');
+      }
+
       function renderLoginLogs() {
         const tbody = $('loginLogsTbody');
         if (!tbody) return;
         const q = String($('loginSearchInput')?.value || '').trim().toLowerCase();
         const countByCode = {};
-        for (const ev of loginLogs) {
-          countByCode[ev.code] = (countByCode[ev.code] || 0) + 1;
-        }
+        for (const ev of loginLogs) countByCode[ev.code] = (countByCode[ev.code] || 0) + 1;
         const uniqueCodes = Object.keys(countByCode).length;
         const badge = $('kpiLoginsBadge');
         if (badge) badge.textContent = loginLogs.length + ' accesos · ' + uniqueCodes + ' códigos únicos';
@@ -498,7 +1263,7 @@
         });
 
         if (!filtered.length) {
-          tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Aún no hay inicios de sesión registrados' + (q ? ' con ese filtro.' : '.') + '</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Sin inicios de sesión registrados' + (q ? ' con ese filtro.' : '.') + '</td></tr>';
           return;
         }
 
@@ -508,15 +1273,16 @@
           const isIpBlk = ev.ip && (privState.blockedIps || []).includes(ev.ip);
           return (
             '<tr>' +
-            '<td><code>' + esc(ev.code) + '</code>' + (isRev ? ' <span style="color:#fca5a5;font-size:11px;">(REVOCADA)</span>' : '') + '</td>' +
+            '<td><code>' + esc(ev.code) + '</code>' + (isRev ? ' <span style="color:#fca5a5;font-size:11px;">(REV)</span>' : '') + '</td>' +
             '<td>' + esc(dt) + '</td>' +
             '<td>' + esc(ev.ip || '—') + (isIpBlk ? ' <span style="color:#fca5a5;font-size:11px;">(BLOQ)</span>' : '') + '</td>' +
-            '<td>' + esc(ev.device || '—') + '</td>' +
+            '<td>' + esc(ev.device || '—') + (ev.screen ? ' <small style="color:var(--muted);">(' + esc(ev.screen) + ')</small>' : '') + '</td>' +
             '<td>' + (ev.via === 'link' ? 'Enlace ?k=' : 'Manual') + '</td>' +
             '<td><strong>' + (countByCode[ev.code] || 1) + 'x</strong></td>' +
             '<td>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-open-dossier="' + esc(ev.code) + '">📂</button> ' +
             (!isRev ? '<button type="button" class="btn btn-danger btn-sm" data-revoke-one="' + esc(ev.code) + '">Revocar</button> ' : '') +
-            (ev.ip && !isIpBlk ? '<button type="button" class="btn btn-ghost btn-sm" data-block-one-ip="' + esc(ev.ip) + '">Bloquear IP</button>' : '') +
+            (ev.ip && !isIpBlk ? '<button type="button" class="btn btn-ghost btn-sm" data-block-one-ip="' + esc(ev.ip) + '">Bloq IP</button>' : '') +
             '</td>' +
             '</tr>'
           );
@@ -546,7 +1312,7 @@
           const noteShort = String(ev.note || '—').slice(0, 65) + (String(ev.note || '').length > 65 ? '…' : '');
           return (
             '<tr>' +
-            '<td><code>' + esc(ev.code) + '</code>' + (isRev ? ' <span style="color:#fca5a5;font-size:11px;">(REV)</span>' : '') + '</td>' +
+            '<td><code>' + esc(ev.code) + '</code></td>' +
             '<td><strong style="color:#6ee7b7;">' + esc(ev.phone || '—') + '</strong></td>' +
             '<td>' + esc(ev.alias || '—') + '</td>' +
             '<td title="' + esc(ev.note || '') + '" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;">' + esc(noteShort) + '</td>' +
@@ -554,6 +1320,7 @@
             '<td>' + esc(ev.ip || '—') + '</td>' +
             '<td>' +
             '<button type="button" class="btn btn-ghost btn-sm" data-copy-phone="' + esc(ev.phone || '') + '">Copiar</button> ' +
+            (ev.code ? '<button type="button" class="btn btn-ghost btn-sm" data-open-dossier="' + esc(ev.code) + '">📂</button> ' : '') +
             (!isRev && ev.code ? '<button type="button" class="btn btn-danger btn-sm" data-revoke-one="' + esc(ev.code) + '">Revocar</button>' : '') +
             '</td>' +
             '</tr>'
@@ -561,34 +1328,92 @@
         }).join('');
       }
 
+      function renderAllDataViews() {
+        rebuildClientDatabase();
+        renderLiveMonitor();
+        renderClientDatabase();
+        renderLoginLogs();
+        renderWaContacts();
+      }
+
+      async function archiveLogsToPrivateRepo(reason) {
+        if (!privState) return;
+        loginLogs = loginLogs.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); }).slice(0, 2500);
+        waContacts = waContacts.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); }).slice(0, 2500);
+        webActions = webActions.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); }).slice(0, 4000);
+        try {
+          const body = JSON.stringify({
+            version: 3,
+            logs: loginLogs,
+            waContacts: waContacts,
+            actions: webActions,
+            updatedAt: new Date().toISOString()
+          }, null, 2) + '\n';
+          logsSha = await ghPutFile(PRIV_REPO, 'login-logs.json', logsSha, body, reason || 'Archive live analytics & client DB');
+          dirtyUnsaved = 0;
+        } catch (_e) {}
+      }
+
+      function scheduleAutoArchive() {
+        if (pendingArchiveTimer) return;
+        pendingArchiveTimer = setTimeout(async function () {
+          pendingArchiveTimer = null;
+          if (dirtyUnsaved > 0) await archiveLogsToPrivateRepo('Auto-archive ' + dirtyUnsaved + ' live event(s)');
+        }, 30000);
+      }
+
+      function startLiveEventStream() {
+        if (!privState || !privState.logTopic) return;
+        if (sseSource) { try { sseSource.close(); } catch (_e) {} }
+        const pill = $('sseStatusPill');
+        const txt = $('sseStatusText');
+        if (pill) pill.classList.remove('hidden');
+
+        try {
+          sseSource = new EventSource('https://ntfy.sh/' + encodeURIComponent(privState.logTopic) + '/sse');
+          sseSource.onopen = function () {
+            if (pill) pill.classList.remove('offline');
+            if (txt) txt.textContent = 'En vivo (Tiempo Real)';
+          };
+          sseSource.onmessage = async function (ev) {
+            try {
+              const row = JSON.parse(ev.data);
+              if (row && row.message) {
+                const logKey = await deriveLogCryptoKey();
+                const dec = await decryptLogBlob(logKey, row.message);
+                if (dec) {
+                  const saved = ingestDecryptedEvent(dec, true);
+                  renderAllDataViews();
+                  if (saved) scheduleAutoArchive();
+                }
+              }
+            } catch (_e) {}
+          };
+          sseSource.onerror = function () {
+            if (pill) pill.classList.add('offline');
+            if (txt) txt.textContent = 'Reconectando stream...';
+          };
+        } catch (_e) {}
+      }
+
       async function syncLoginLogs(silent) {
         if (!privState || !privState.logTopic) return;
-        // 1) Load permanent archive from private repo (create if 404)
-        let archivedLogs = [];
-        let archivedWa = [];
+        let archivedLogs = [], archivedWa = [], archivedActions = [];
         try {
           const lf = await ghGetFile(PRIV_REPO, 'login-logs.json');
           logsSha = lf.sha;
           archivedLogs = Array.isArray(lf.json?.logs) ? lf.json.logs : [];
           archivedWa = Array.isArray(lf.json?.waContacts) ? lf.json.waContacts : [];
+          archivedActions = Array.isArray(lf.json?.actions) ? lf.json.actions : [];
         } catch (_e) {
           logsSha = '';
-          archivedLogs = [];
-          archivedWa = [];
         }
 
-        // 2) Pull fresh encrypted blobs from ntfy.sh secret topic
-        let addedLogs = 0;
-        let addedWa = 0;
-        const logsById = new Map();
-        for (const item of archivedLogs) {
-          if (item && item.id) logsById.set(item.id, item);
-        }
-        const waById = new Map();
-        for (const item of archivedWa) {
-          if (item && item.id) waById.set(item.id, item);
-        }
+        loginLogs = archivedLogs.slice();
+        waContacts = archivedWa.slice();
+        webActions = archivedActions.slice();
 
+        let newCount = 0;
         try {
           const r = await fetch('https://ntfy.sh/' + encodeURIComponent(privState.logTopic) + '/json?poll=1&since=all', { cache: 'no-store' });
           if (r.ok) {
@@ -601,33 +1426,7 @@
                   const row = JSON.parse(line);
                   if (row && row.message) {
                     const dec = await decryptLogBlob(logKey, row.message);
-                    if (!dec || !dec.id) continue;
-                    if (dec.type === 'wa_contact') {
-                      if (!waById.has(dec.id)) {
-                        waById.set(dec.id, {
-                          id: String(dec.id),
-                          code: normalizeCode(dec.code || ''),
-                          phone: String(dec.phone || ''),
-                          phoneDigits: String(dec.phoneDigits || ''),
-                          alias: String(dec.alias || ''),
-                          note: String(dec.note || ''),
-                          ip: String(dec.ip || ''),
-                          device: String(dec.device || ''),
-                          ts: String(dec.ts || new Date().toISOString())
-                        });
-                        addedWa++;
-                      }
-                    } else if (dec.code && !logsById.has(dec.id)) {
-                      logsById.set(dec.id, {
-                        id: String(dec.id),
-                        code: normalizeCode(dec.code),
-                        ip: String(dec.ip || ''),
-                        device: String(dec.device || ''),
-                        via: String(dec.via || 'manual'),
-                        ts: String(dec.ts || new Date().toISOString())
-                      });
-                      addedLogs++;
-                    }
+                    if (dec && ingestDecryptedEvent(dec, false)) newCount++;
                   }
                 } catch (_e) {}
               }
@@ -635,29 +1434,16 @@
           }
         } catch (_e) {}
 
-        loginLogs = Array.from(logsById.values()).sort(function (a, b) {
-          return String(b.ts || '').localeCompare(String(a.ts || ''));
-        }).slice(0, 2000);
-
-        waContacts = Array.from(waById.values()).sort(function (a, b) {
-          return String(b.ts || '').localeCompare(String(a.ts || ''));
-        }).slice(0, 2000);
-
-        if (addedLogs > 0 || addedWa > 0 || !logsSha) {
-          try {
-            const body = JSON.stringify({ version: 2, logs: loginLogs, waContacts: waContacts, updatedAt: new Date().toISOString() }, null, 2) + '\n';
-            logsSha = await ghPutFile(PRIV_REPO, 'login-logs.json', logsSha, body, 'Archive ' + addedLogs + ' login(s) & ' + addedWa + ' WA contact(s)');
-          } catch (_e) {}
+        if (newCount > 0 || !logsSha) {
+          await archiveLogsToPrivateRepo('Archive +' + newCount + ' web event(s)');
         }
 
-        renderLoginLogs();
-        renderWaContacts();
+        renderAllDataViews();
         if (!silent) {
-          const totalNew = addedLogs + addedWa;
           showStatus(
-            totalNew > 0
-              ? ('Actualizado: +' + addedLogs + ' inicio(s) de sesión y +' + addedWa + ' teléfono(s) WhatsApp.')
-              : 'Registro actualizado (sin eventos nuevos desde la última consulta).',
+            newCount > 0
+              ? ('Sincronizado y archivado: +' + newCount + ' evento(s) nuevo(s).')
+              : 'Base de datos y monitor en vivo al día.',
             false
           );
         }
@@ -672,8 +1458,10 @@
         privSha = p.sha; privState = p.json;
         accessSha = a.sha; accessCfg = a.json;
         vaultSha = v.sha; vaultObj = v.json;
+        logCryptoKeyCache = null;
         renderPanel();
         await syncLoginLogs(true);
+        startLiveEventStream();
       }
 
       async function persistAll(msg, saveVault) {
@@ -685,7 +1473,6 @@
           blockedSpamAndRevoked: (accessCfg.revokedHashes || []).length,
           blockedIps: (accessCfg.blockedIpHashes || []).length
         };
-
         privSha = await ghPutFile(PRIV_REPO, 'vault-admin-state.json', privSha, JSON.stringify(privState, null, 2) + '\n', msg);
         accessSha = await ghPutFile(PUB_REPO, 'access-control.json', accessSha, JSON.stringify(accessCfg, null, 2) + '\n', msg);
         if (saveVault) {
@@ -697,11 +1484,11 @@
       }
 
       function renderPanel() {
-        $('kpiSiteState').textContent = accessCfg.sitePaused ? 'PAUSADO' : 'Activo';
+        const ipCount = (privState.blockedIps || []).length;
+        $('kpiSiteState').textContent = (accessCfg.sitePaused ? 'PAUSADO' : 'Activo') + ' · ' + ipCount + ' IP';
         $('kpiSiteState').style.color = accessCfg.sitePaused ? '#fca5a5' : '#6ee7b7';
         $('kpiActive').textContent = String(Object.keys(vaultObj.keys || {}).length);
         $('kpiRevoked').textContent = String((privState.revokedCodes || []).length);
-        $('kpiIps').textContent = String((privState.blockedIps || []).length);
 
         const btnP = $('btnTogglePause');
         btnP.textContent = accessCfg.sitePaused ? 'Reactivar Catálogo' : 'Pausar Catálogo';
@@ -709,41 +1496,34 @@
 
         const revCodes = privState.revokedCodes || [];
         $('revokedList').innerHTML = revCodes.length
-          ? revCodes.map(function (c) {
-              return '<span class="pill pill-rev">' + esc(c) + ' <button type="button" data-unrevoke="' + esc(c) + '" title="Rehabilitar clave">✕</button></span>';
-            }).join('')
+          ? revCodes.map(function (c) { return '<span class="pill pill-rev">' + esc(c) + ' <button type="button" data-unrevoke="' + esc(c) + '" title="Rehabilitar">✕</button></span>'; }).join('')
           : '<span style="font-size:12px;color:var(--muted);">No hay claves revocadas.</span>';
 
         const manCodes = privState.manualAllowedCodes || [];
         $('allowedList').innerHTML = manCodes.length
-          ? manCodes.map(function (c) {
-              return '<span class="pill pill-allow">' + esc(c) + ' <button type="button" data-revoke-one="' + esc(c) + '" title="Revocar">✕</button></span>';
-            }).join('')
-          : '<span style="font-size:12px;color:var(--muted);">Los ' + Object.keys(vaultObj.keys || {}).length + ' códigos de SuperApp están activos en bóveda. Aquí verás las claves manuales extra.</span>';
+          ? manCodes.map(function (c) { return '<span class="pill pill-allow">' + esc(c) + ' <button type="button" data-revoke-one="' + esc(c) + '" title="Revocar">✕</button></span>'; }).join('')
+          : '<span style="font-size:12px;color:var(--muted);">' + Object.keys(vaultObj.keys || {}).length + ' códigos activos en bóveda.</span>';
 
         const ips = privState.blockedIps || [];
         $('blockedIpsList').innerHTML = ips.length
-          ? ips.map(function (ip) {
-              return '<span class="pill pill-rev">' + esc(ip) + ' <button type="button" data-unblock-ip="' + esc(ip) + '" title="Desbloquear IP">✕</button></span>';
-            }).join('')
+          ? ips.map(function (ip) { return '<span class="pill pill-rev">' + esc(ip) + ' <button type="button" data-unblock-ip="' + esc(ip) + '" title="Desbloquear IP">✕</button></span>'; }).join('')
           : '<span style="font-size:12px;color:var(--muted);">No hay IPs bloqueadas manualmente.</span>';
 
-        renderLoginLogs();
-        renderWaContacts();
+        renderAllDataViews();
       }
 
       async function connect(tok) {
         token = String(tok || '').trim();
         if (!token) return showStatus('Ingresa tu GitHub Personal Access Token.', true);
         $('btnConnect').disabled = true;
-        $('btnConnect').textContent = 'Conectando bóveda...';
+        $('btnConnect').textContent = 'Conectando bóveda y stream en vivo...';
         try {
           await loadAll();
           try { sessionStorage.setItem('cvs_admin_gh_tok', token); } catch (_e) {}
           $('loginCard').classList.add('hidden');
           $('adminPanel').classList.remove('hidden');
           $('btnLogout').classList.remove('hidden');
-          showStatus('Bóveda privada y control de accesos conectados en vivo.', false);
+          showStatus('Bóveda privada, monitor en vivo y base de datos de clientes conectados.', false);
         } catch (err) {
           showStatus(err.message, true);
         } finally {
@@ -752,12 +1532,117 @@
         }
       }
 
+      // Tabs navigation
+      document.querySelectorAll('.nav-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const t = btn.dataset.tab;
+          document.querySelectorAll('.nav-tab').forEach(function (b) { b.classList.toggle('active', b === btn); });
+          document.querySelectorAll('.tab-pane').forEach(function (p) { p.classList.toggle('hidden', p.id !== 'tab-' + t); });
+        });
+      });
+
+      $('actionTypeChips')?.addEventListener('click', function (e) {
+        const ch = e.target.closest('[data-act-filter]');
+        if (!ch) return;
+        actionFilter = ch.dataset.actFilter;
+        $('actionTypeChips').querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('active', c === ch); });
+        renderLiveActionsFeed();
+      });
+
+      $('clientDbFilters')?.addEventListener('click', function (e) {
+        const ch = e.target.closest('[data-cli-filter]');
+        if (!ch) return;
+        clientFilter = ch.dataset.cliFilter;
+        $('clientDbFilters').querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('active', c === ch); });
+        renderClientDatabase();
+      });
+
+      $('actionsSearchInput')?.addEventListener('input', renderLiveActionsFeed);
+      $('clientDbSearch')?.addEventListener('input', renderClientDatabase);
+      $('loginSearchInput')?.addEventListener('input', renderLoginLogs);
+      $('waContactsSearchInput')?.addEventListener('input', renderWaContacts);
+
+      $('btnRefreshAll')?.addEventListener('click', function () { syncLoginLogs(false); });
+      $('btnRefreshClients')?.addEventListener('click', function () { syncLoginLogs(false); });
+      $('btnRefreshLogins')?.addEventListener('click', function () { syncLoginLogs(false); });
+
+      $('btnExportClientsCsv')?.addEventListener('click', function () {
+        const csvEsc = function (v) { return '"' + String(v || '').replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"'; };
+        const rows = [['Codigo', 'Nombre_Alias', 'Telefonos', 'Inicios_Sesion', 'Dispositivos', 'Pantallas', 'IPs', 'Productos_Vistos', 'Busquedas', 'Agregados_Carrito', 'Copias_Pago', 'Pedidos', 'Zonas', 'Primera_Vez', 'Ultima_Actividad'].join(',')];
+        clientDbMap.forEach(function (cli) {
+          rows.push([
+            cli.code,
+            Array.from(cli.aliases).join(' | '),
+            Array.from(cli.phones).join(' | '),
+            cli.logins,
+            Array.from(cli.devices).join(' | '),
+            Array.from(cli.screens).join(' | '),
+            Array.from(cli.ips).join(' | '),
+            Array.from(cli.productsViewed).join(' | '),
+            Array.from(cli.searches).join(' | '),
+            cli.cartAdds,
+            cli.payCopies,
+            cli.orders,
+            Array.from(cli.zones).join(' | '),
+            cli.firstSeen,
+            cli.lastSeen
+          ].map(csvEsc).join(','));
+        });
+        const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'base_clientes_web_caracasvapshop.csv';
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      });
+
+      $('btnCloseDossier')?.addEventListener('click', function () { $('clientDossierModal').classList.add('hidden'); });
+      $('clientDossierModal')?.addEventListener('click', function (e) { if (e.target === $('clientDossierModal')) $('clientDossierModal').classList.add('hidden'); });
+      $('btnDossierJson')?.addEventListener('click', function () {
+        const cli = clientDbMap.get(activeDossierCode);
+        if (!cli) return;
+        const out = {
+          code: cli.code,
+          aliases: Array.from(cli.aliases),
+          phones: Array.from(cli.phones),
+          zones: Array.from(cli.zones),
+          payMethods: Array.from(cli.payMethods),
+          ips: Array.from(cli.ips),
+          devices: Array.from(cli.devices),
+          screens: Array.from(cli.screens),
+          productsViewed: Array.from(cli.productsViewed),
+          searches: Array.from(cli.searches),
+          logins: cli.logins,
+          cartAdds: cli.cartAdds,
+          payCopies: cli.payCopies,
+          orders: cli.orders,
+          firstSeen: cli.firstSeen,
+          lastSeen: cli.lastSeen,
+          timeline: cli.timeline
+        };
+        const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'ficha_' + cli.code + '.json';
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      });
+      $('btnDossierRevoke')?.addEventListener('click', async function () {
+        if (!activeDossierCode) return;
+        try {
+          await revokeCodesList([activeDossierCode]);
+          $('clientDossierModal').classList.add('hidden');
+        } catch (e) { showStatus(e.message, true); }
+      });
+
       $('btnConnect').addEventListener('click', function () { connect($('tokenInput').value); });
       $('btnLogout').addEventListener('click', function () {
         token = '';
+        if (sseSource) { try { sseSource.close(); } catch (_e) {} sseSource = null; }
         try { sessionStorage.removeItem('cvs_admin_gh_tok'); } catch (_e) {}
         $('adminPanel').classList.add('hidden');
         $('btnLogout').classList.add('hidden');
+        $('sseStatusPill').classList.add('hidden');
         $('loginCard').classList.remove('hidden');
         $('tokenInput').value = '';
         showStatus('Sesión cerrada.', false);
@@ -770,13 +1655,13 @@
         const revH = await codeRevHash(code);
         const lid = await codeLookupId(code);
         if ((accessCfg.revokedHashes || []).includes(revH)) {
-          box.textContent = 'BLOQUEADO / SPAM / REVOCADO: ' + code + ' no puede entrar ni descifrar el catálogo.';
+          box.textContent = 'BLOQUEADO / REVOCADO: ' + code + ' no puede entrar ni descifrar el catálogo.';
           box.className = 'check-result show blocked';
         } else if (vaultObj.keys && vaultObj.keys[lid]) {
           box.textContent = 'ACTIVO EN BÓVEDA: ' + code + ' tiene acceso válido al catálogo.';
           box.className = 'check-result show active';
         } else {
-          box.textContent = 'NO REGISTRADO: ' + code + ' no está en la bóveda todavía. Puedes autorizarlo abajo o sincronizar SuperApp.';
+          box.textContent = 'NO REGISTRADO: ' + code + ' no está en la bóveda todavía.';
           box.className = 'check-result show missing';
         }
       });
@@ -842,13 +1727,12 @@
         try { await persistAll('Admin: block ' + ips.length + ' IP(s)', false); } catch (e) { showStatus(e.message, true); }
       });
 
-      $('btnRefreshLogins')?.addEventListener('click', function () {
-        syncLoginLogs(false);
-      });
-      $('loginSearchInput')?.addEventListener('input', renderLoginLogs);
-      $('waContactsSearchInput')?.addEventListener('input', renderWaContacts);
-
       document.body.addEventListener('click', async function (e) {
+        const dosBtn = e.target.closest('[data-open-dossier]');
+        if (dosBtn) {
+          openClientDossier(dosBtn.dataset.openDossier);
+          return;
+        }
         const cpPh = e.target.closest('[data-copy-phone]');
         if (cpPh) {
           const ph = cpPh.dataset.copyPhone;
@@ -861,7 +1745,7 @@
           const h = await ipHash(ip);
           if (!accessCfg.blockedIpHashes.includes(h)) accessCfg.blockedIpHashes.push(h);
           if (!privState.blockedIps.includes(ip)) privState.blockedIps.push(ip);
-          try { await persistAll('Admin: block IP from login log', false); renderLoginLogs(); } catch (err) { showStatus(err.message, true); }
+          try { await persistAll('Admin: block IP from login log', false); } catch (err) { showStatus(err.message, true); }
           return;
         }
         const unip = e.target.closest('[data-unblock-ip]');
@@ -875,14 +1759,12 @@
         }
         const unrev = e.target.closest('[data-unrevoke]');
         if (unrev) {
-          const code = unrev.dataset.unrevoke;
-          try { await authorizeCodesList([code]); } catch (err) { showStatus(err.message, true); }
+          try { await authorizeCodesList([unrev.dataset.unrevoke]); } catch (err) { showStatus(err.message, true); }
           return;
         }
         const rev1 = e.target.closest('[data-revoke-one]');
         if (rev1) {
-          const code = rev1.dataset.revokeOne;
-          try { await revokeCodesList([code]); } catch (err) { showStatus(err.message, true); }
+          try { await revokeCodesList([rev1.dataset.revokeOne]); } catch (err) { showStatus(err.message, true); }
         }
       });
 
@@ -890,13 +1772,16 @@
         const code = normalizeCode($('quickLinkCode').value);
         if (!code) return showStatus('Escribe un código primero (ej. ENC-123456).', true);
         const link = 'https://caracasvapshop.cc.cd/?k=' + encodeURIComponent(code);
-        try {
-          await navigator.clipboard.writeText(link);
-          showStatus('Enlace copiado: ' + link, false);
-        } catch (_e) {
-          showStatus('Enlace: ' + link, false);
-        }
+        try { await navigator.clipboard.writeText(link); showStatus('Enlace copiado: ' + link, false); } catch (_e) { showStatus('Enlace: ' + link, false); }
       });
+
+      // Tick every 15s to update live presence timers & move inactive users out of "En Vivo"
+      setInterval(function () {
+        if (privState) {
+          renderLiveMonitor();
+          renderClientDatabase();
+        }
+      }, 15000);
 
       try {
         const saved = sessionStorage.getItem('cvs_admin_gh_tok');
