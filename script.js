@@ -41,6 +41,7 @@
     whMixQty: { wh_fume: 0, wh_cali: 0, wh_hqd: 0, wh_elf: 0, wh_death: 0, wh_fern: 0 },
     modalProduct: null,
     modalVariant: '',
+    modalVariantPrice: null,
     activeAccessCode: '',
     activeCodeRevHash: ''
   };
@@ -502,7 +503,22 @@
 
   function mountDecryptedStore(code, revHash, decrypted, rawMasterBytes) {
     const payload = decrypted.payload || {};
-    PRODUCTOS = Array.isArray(payload.productos) ? payload.productos : [];
+    PRODUCTOS = (Array.isArray(payload.productos) ? payload.productos : []).map((p) => {
+      const cat = p.cat || p.categoria || 'Otros';
+      const gal = Array.isArray(p.galeria) && p.galeria.length
+        ? p.galeria
+        : (Array.isArray(p.gallery) && p.gallery.length ? p.gallery : [p.img]);
+      const specs = Array.isArray(p.specs) && p.specs.length
+        ? p.specs
+        : [p.puffs, p.nicotina].filter((x) => x && x !== '-' && x !== 'N/A');
+      const isNew = p.isNew !== undefined
+        ? Boolean(p.isNew)
+        : Boolean(/nuevo/i.test(p.badge || '') || (Array.isArray(p.tags) && p.tags.includes('nuevo')));
+      const sinNicotina = p.sinNicotina !== undefined
+        ? Boolean(p.sinNicotina)
+        : Boolean(p.id === 56 || /0\s*mg|0%|sin nicotina/i.test((p.nicotina || '') + ' ' + (p.badge || '') + ' ' + (p.nombre || '')));
+      return Object.assign({}, p, { cat, categoria: cat, galeria: gal, gallery: gal, specs, isNew, sinNicotina });
+    });
     PAYMENT_ACCOUNTS = payload.paymentAccounts || null;
     WHOLESALE_MIX_ITEMS = Array.isArray(payload.wholesaleMix) ? payload.wholesaleMix : [];
     FEATURED_NAMES = Array.isArray(payload.featuredNames) ? payload.featuredNames : [];
@@ -840,9 +856,11 @@
     const p = PRODUCTOS.find((x) => x.id === Number(id));
     if (!p) return;
     state.modalProduct = p;
-    state.modalVariant = p.variantes && p.variantes.length ? p.variantes[0].nombre : '';
+    const firstVar = p.variantes && p.variantes.length ? p.variantes[0] : null;
+    state.modalVariant = firstVar ? firstVar.nombre : '';
+    state.modalVariantPrice = firstVar && Number(firstVar.precio) > 0 ? Number(firstVar.precio) : p.precio;
 
-    const pr = fmtPricePair(p.precio);
+    const pr = fmtPricePair(state.modalVariantPrice);
     $('modalCat').textContent = p.cat;
     $('modalTitle').textContent = p.nombre;
     $('modalPriceMain').textContent = pr.main;
@@ -853,7 +871,7 @@
     $('modalSpecs').innerHTML = (p.specs || []).map((s) => '<span class="spec-pill">' + esc(s) + '</span>').join('');
 
     const gal = p.galeria && p.galeria.length ? p.galeria : [p.img];
-    setModalImage(gal[0], p.nombre);
+    setModalImage(firstVar && firstVar.img ? firstVar.img : gal[0], p.nombre);
     $('modalThumbs').innerHTML = gal
       .map(
         (src, i) =>
@@ -869,7 +887,7 @@
       $('modalVariants').innerHTML = p.variantes
         .map(
           (v, idx) =>
-            '<button type="button" class="var-pill' + (idx === 0 ? ' active' : '') + '" data-var-name="' + esc(v.nombre) + '" data-var-img="' + esc(v.img || p.img) + '">' +
+            '<button type="button" class="var-pill' + (idx === 0 ? ' active' : '') + '" data-var-name="' + esc(v.nombre) + '" data-var-img="' + esc(v.img || p.img) + '"' + (Number(v.precio) > 0 ? ' data-var-price="' + Number(v.precio) + '"' : '') + '>' +
             esc(v.nombre) +
             '</button>'
         )
@@ -1307,6 +1325,12 @@
       if (!btn) return;
       state.modalVariant = btn.dataset.varName;
       if (btn.dataset.varImg) setModalImage(btn.dataset.varImg);
+      const vp = Number(btn.dataset.varPrice);
+      const unitPrice = vp > 0 ? vp : (state.modalProduct ? state.modalProduct.precio : 0);
+      state.modalVariantPrice = unitPrice;
+      const pr = fmtPricePair(unitPrice);
+      if ($('modalPriceMain')) $('modalPriceMain').textContent = pr.main;
+      if ($('modalPriceAlt')) $('modalPriceAlt').textContent = pr.sub;
       $('modalVariants').querySelectorAll('.var-pill').forEach((b) => b.classList.toggle('active', b === btn));
     });
 
@@ -1320,11 +1344,12 @@
       const p = state.modalProduct;
       if (!p) return;
       const qty = Math.min(50, Math.max(1, parseInt($('modalQty').value, 10) || 1));
+      const unitPrice = Number(state.modalVariantPrice) > 0 ? Number(state.modalVariantPrice) : p.precio;
       addToCart({
         key: 'p_' + p.id + '_' + state.modalVariant,
         nombre: p.nombre,
         variante: state.modalVariant,
-        precioUnit: p.precio,
+        precioUnit: unitPrice,
         cantidad: qty,
         img: $('modalMainImg').src || p.img
       });
@@ -1334,6 +1359,73 @@
     $('btnCloseModal')?.addEventListener('click', closeProductModal);
     $('productModal')?.addEventListener('click', (e) => {
       if (e.target === $('productModal')) closeProductModal();
+    });
+
+    // Lightbox para ampliar fotos reales de mercancía mayorista
+    function openPhotoLightbox(src, cap) {
+      const lb = $('photoLightbox');
+      if (!lb || !src) return;
+      if ($('lightboxImg')) {
+        $('lightboxImg').src = src;
+        $('lightboxImg').alt = cap || 'Stock mayorista Caracas Vap Shop';
+      }
+      if ($('lightboxCap')) $('lightboxCap').textContent = cap || '';
+      lb.classList.remove('hidden');
+      document.body.classList.add('no-scroll');
+    }
+    function closePhotoLightbox() {
+      const lb = $('photoLightbox');
+      if (lb) lb.classList.add('hidden');
+      const pm = $('productModal');
+      const dr = $('cartDrawer');
+      if ((!pm || pm.classList.contains('hidden')) && (!dr || dr.classList.contains('hidden'))) {
+        document.body.classList.remove('no-scroll');
+      }
+    }
+    app.addEventListener('click', (e) => {
+      const z = e.target.closest('[data-zoom-src]');
+      if (z) {
+        e.preventDefault();
+        openPhotoLightbox(z.dataset.zoomSrc, z.dataset.zoomCap || '');
+      }
+    });
+    $('btnCloseLightbox')?.addEventListener('click', closePhotoLightbox);
+    $('photoLightbox')?.addEventListener('click', (e) => {
+      if (e.target === $('photoLightbox')) closePhotoLightbox();
+    });
+
+    // Combos Mayoristas Directos (Death Row 6x $250, Cali 10-Pack / Medio Mayor, Cali 12x $276)
+    $('btnAddWhDeathRow6')?.addEventListener('click', () => {
+      addToCart({
+        key: 'wh_deathrow_6pack',
+        nombre: '[MAYOR] Combo Death Row 3.5 ml (6 uds)',
+        variante: 'Sabores surtidos THC-A · Oferta 6x $250 USDT',
+        precioUnit: 250,
+        cantidad: 1,
+        img: 'img/wh_deathrow_pack.jpg'
+      });
+      openCart();
+    });
+
+    $('btnAddWhCali12')?.addEventListener('click', () => {
+      addToCart({
+        key: 'wh_cali_12pack',
+        nombre: '[MAYOR] Lote Cali UL20000 (12 uds)',
+        variante: 'Sabores surtidos ($23 c/u · 12 uds)',
+        precioUnit: 276,
+        cantidad: 1,
+        img: 'img/wh_cali_boxes5.jpg'
+      });
+      openCart();
+    });
+
+    app.querySelectorAll('[data-cali-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = parseInt(btn.dataset.caliPreset, 10) || 10;
+        if ($('caliMidQty')) $('caliMidQty').value = val;
+        app.querySelectorAll('[data-cali-preset]').forEach((b) => b.classList.toggle('active', b === btn));
+        updateWholesaleTotals();
+      });
     });
 
     $('btnCaliMidMinus')?.addEventListener('click', () => {
@@ -1350,10 +1442,10 @@
       addToCart({
         key: 'wh_cali_mid_' + qty,
         nombre: '[MAYOR] Cali UL20000 (' + qty + ' uds)',
-        variante: 'Sabores surtidos ($31 c/u)',
+        variante: qty === 10 ? 'Caja 10-Pack surtida ($31 c/u)' : 'Sabores surtidos ($31 c/u)',
         precioUnit: 31,
         cantidad: qty,
-        img: 'img/cali_1.jpg'
+        img: 'img/wh_cali_box1.jpg'
       });
       openCart();
     });
@@ -1557,6 +1649,9 @@
       closeCart();
       const wm = $('waLeadModal');
       if (wm) wm.classList.add('hidden');
+      const lb = $('photoLightbox');
+      if (lb) lb.classList.add('hidden');
+      document.body.classList.remove('no-scroll');
     }
   });
 
