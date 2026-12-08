@@ -2211,3 +2211,32 @@ button, input, select, textarea {
     font-size: 13px;
   }
 }
+
+/* Logo oficial Caracas Vap Shop (PNG hexagonal transparente) */
+.gate-logo {
+  width: 98px;
+  height: 98px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 12px;
+  filter: drop-shadow(0 8px 22px rgba(0, 229, 255, 0.28));
+}
+.brand-logo-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 10px rgba(0, 229, 255, 0.28));
+}
+.footer-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.footer-logo-img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 8px rgba(0, 229, 255, 0.22));
+}

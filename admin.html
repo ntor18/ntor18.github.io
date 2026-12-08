@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://ntfy.sh; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://ntfy.sh; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+  <link rel="icon" type="image/png" href="img/logo.png" />
   <title>Panel Admin — Bóveda Cifrada · Caracas Vap Shop</title>
   <style>
     :root {
@@ -107,9 +108,12 @@
 <body>
   <div class="wrap">
     <div class="topbar">
-      <div>
-        <h1>Panel Admin — Bóveda Cifrada AES-256-GCM</h1>
-        <small>Control estricto de códigos SuperApp, bloqueo de Spam, revocación criptográfica e IPs en vivo</small>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="img/logo.png" alt="Caracas Vap Shop" style="width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 10px rgba(0,229,255,.28));" />
+        <div>
+          <h1>Panel Admin — Bóveda Cifrada AES-256-GCM</h1>
+          <small>Control estricto de códigos SuperApp, revocación criptográfica e IPs en vivo</small>
+        </div>
       </div>
       <div class="row">
         <a href="/" class="btn btn-ghost btn-sm" style="text-decoration:none;">Ver Tienda</a>
