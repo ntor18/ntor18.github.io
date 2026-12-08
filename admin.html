@@ -567,6 +567,7 @@
       let loginLogs = [];
       let waContacts = [];
       let webActions = [];
+      let clientDirectory = {};      // code -> { phone, name } synced privately from SuperApp SQLite
       let presenceBySid = new Map(); // sid -> { code, sid, status, page, activeItem, cartCount, ip, device, screen, tsMs }
       let clientDbMap = new Map();   // code -> aggregated profile
       let sseSource = null;
@@ -978,7 +979,12 @@
           });
         }
 
-        map.forEach(function (cli) {
+        map.forEach(function (cli, code) {
+          const dir = clientDirectory && clientDirectory[code];
+          if (dir) {
+            if (dir.phone) cli.phones.add(dir.phone);
+            if (dir.name) cli.aliases.add(dir.name);
+          }
           cli.timeline.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); });
         });
         clientDbMap = map;
@@ -1347,6 +1353,7 @@
             logs: loginLogs,
             waContacts: waContacts,
             actions: webActions,
+            clientDirectory: clientDirectory || {},
             updatedAt: new Date().toISOString()
           }, null, 2) + '\n';
           logsSha = await ghPutFile(PRIV_REPO, 'login-logs.json', logsSha, body, reason || 'Archive live analytics & client DB');
@@ -1405,6 +1412,7 @@
           archivedLogs = Array.isArray(lf.json?.logs) ? lf.json.logs : [];
           archivedWa = Array.isArray(lf.json?.waContacts) ? lf.json.waContacts : [];
           archivedActions = Array.isArray(lf.json?.actions) ? lf.json.actions : [];
+          clientDirectory = (lf.json?.clientDirectory && typeof lf.json.clientDirectory === 'object') ? lf.json.clientDirectory : {};
         } catch (_e) {
           logsSha = '';
         }
