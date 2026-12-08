@@ -659,7 +659,7 @@
   function updateSubmitEnabled() {
     const btn = $('btnSubmitOrder');
     if (!btn) return;
-    btn.disabled = !state.cart.length || !$('chkCommitPurchase').checked;
+    btn.disabled = !state.cart.length;
   }
 
   function renderCart() {
@@ -670,7 +670,7 @@
 
     if (!state.cart.length) {
       cont.innerHTML =
-        '<div class="cart-empty"><p><strong>Tu pedido está vacío</strong></p><p style="font-size:12.5px;margin-top:6px;">Explora el catálogo o los nuevos ingresos para armar tu orden.</p></div>';
+        '<div class="cart-empty"><p><strong>Tu pedido está vacío</strong></p><p style="font-size:12.5px;margin-top:6px;">Explora el catálogo o los recién llegados para armar tu orden.</p></div>';
       form.classList.add('hidden');
       $('orderSummaryBox').classList.add('hidden');
       updateSubmitEnabled();
@@ -702,6 +702,9 @@
 
     $('totUsd').textContent = fmtUsd(subtotalUsd);
     $('totBs').textContent = fmtBs(subtotalUsd);
+    // Mostrar los datos oficiales de pago directamente al elegir qué comprar
+    const paySel = $('paymentMethod');
+    renderRevealedPayment(paySel ? paySel.value : 'PAGO_MOVIL', subtotalUsd);
     updateSubmitEnabled();
   }
 
@@ -804,10 +807,6 @@
   async function handleOrderSubmit(e) {
     e.preventDefault();
     if (!state.cart.length) return;
-    if (!$('chkCommitPurchase').checked) {
-      showToast('Debes confirmar el aviso antes de ver los datos de pago');
-      return;
-    }
 
     const zone = $('deliveryZone').value.trim();
     const alias = $('customerAlias').value.trim();
@@ -818,14 +817,14 @@
 
     const btn = $('btnSubmitOrder');
     btn.disabled = true;
-    btn.textContent = 'Verificando acceso...';
+    btn.textContent = 'Generando resumen...';
 
-    // Re-verificación en tiempo real antes de mostrar los datos de pago
     const liveCheck = await verifyAccessCodeLive(state.activeAccessCode);
     if (!liveCheck.ok) {
-      btn.textContent = 'Confirmar Pedido y Ver Datos de Pago';
+      btn.textContent = 'Generar Resumen del Pedido';
       updateSubmitEnabled();
-      lockStore(liveCheck.reason);
+      if (liveCheck.hardBlock) showPermanentLockout(liveCheck.reason);
+      else lockStore(liveCheck.reason);
       return;
     }
 
@@ -834,13 +833,13 @@
 
     renderRevealedPayment(payCode, subtotal);
     $('orderRefBadge').textContent = 'Pedido ' + orderRef;
-    $('orderSaveStatus').textContent = '✓ Pedido confirmado. Usa los datos de abajo para realizar tu pago y envíanos el capture por el chat.';
+    $('orderSaveStatus').textContent = '✓ Resumen listo. Cópialo y envíalo junto al capture de tu pago por el chat.';
     $('orderSummaryText').value = text;
     $('orderSummaryBox').classList.remove('hidden');
 
-    btn.textContent = 'Confirmar Pedido y Ver Datos de Pago';
+    btn.textContent = 'Generar Resumen del Pedido';
     updateSubmitEnabled();
-    showToast('Pedido ' + orderRef + ' confirmado');
+    showToast('Resumen ' + orderRef + ' generado');
   }
 
   /* ================= EVENTS ================= */
@@ -1045,7 +1044,7 @@
     $('btnOpenCart').addEventListener('click', openCart);
     $('btnCloseCart').addEventListener('click', closeCart);
     $('cartBackdrop').addEventListener('click', closeCart);
-    $('chkCommitPurchase').addEventListener('change', updateSubmitEnabled);
+    $('paymentMethod')?.addEventListener('change', renderCart);
     $('checkoutForm').addEventListener('submit', handleOrderSubmit);
 
     $('btnCopyPayData')?.addEventListener('click', async () => {

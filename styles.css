@@ -2086,3 +2086,66 @@ button, input, select, textarea {
   font-size: 11.5px;
   color: var(--muted);
 }
+
+/* Eliminar por completo fondos y marcos blancos en todas las fotos */
+.card-media {
+  background: linear-gradient(160deg, #0b101d, #131c30) !important;
+  padding: 0 !important;
+  height: 245px !important;
+  overflow: hidden;
+}
+
+.card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover !important;
+  object-position: center;
+}
+
+.mini-prod img {
+  background: #0b101d !important;
+  padding: 0 !important;
+  height: 124px !important;
+  object-fit: cover !important;
+}
+
+.advisor-card img,
+.wh-mix-info img,
+.cart-row img {
+  background: #0b101d !important;
+  padding: 0 !important;
+  object-fit: cover !important;
+}
+
+.modal-main-img-wrap {
+  background: #0b101d !important;
+  padding: 0 !important;
+  height: 360px !important;
+  overflow: hidden;
+}
+
+.modal-main-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain !important;
+}
+
+.thumb-btn {
+  background: #0b101d !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.thumb-btn img {
+  object-fit: cover !important;
+}
+
+.revealed-pay-warn {
+  color: #cbd5e1 !important;
+}
+
+@media (max-width: 600px) {
+  .card-media {
+    height: 175px !important;
+  }
+}

@@ -367,8 +367,8 @@
             </article>
             <article class="step-card">
               <span class="step-num">03</span>
-              <h3>Confirma y paga</h3>
-              <p>Al confirmar tu compra se habilitan los datos de Pago Móvil (Bs) o Binance Pay (USDT).</p>
+              <h3>Paga directo desde tu carrito</h3>
+              <p>Al elegir tus productos verás los datos oficiales de Pago Móvil (Bs) o Binance Pay (USDT) listos para copiar.</p>
             </article>
             <article class="step-card">
               <span class="step-num">04</span>
@@ -420,8 +420,8 @@
               <p>Sí. Combina cualquier pod recargable (como <strong>UWELL Caliburn $35</strong>, <strong>Vaporesso XROS 6 $35</strong> o <strong>VOOPOO Argus P1 $50</strong>) con cualquiera de nuestras <strong>Esencias 0% Sin Nicotina ($15)</strong>.</p>
             </details>
             <details class="faq-item">
-              <summary>¿Cómo funcionan los datos de pago?</summary>
-              <p>Se muestran directamente en el carrito únicamente cuando completas y confirmas tu pedido. Al transferir o enviar por Binance Pay, solo nos pasas el capture junto al resumen de tu orden.</p>
+              <summary>¿Cómo veo los datos de pago?</summary>
+              <p>Apenas agregas productos a tu carrito y eliges Pago Móvil o Binance Pay, los datos oficiales aparecen de inmediato junto al monto exacto en Bs o USDT para que copies y nos envíes tu capture.</p>
             </details>
           </div>
         </div>
@@ -553,39 +553,28 @@
           <p class="tot-note">El delivery en Caracas o tarifa de agencia MRW/Zoom va aparte según tu ubicación.</p>
         </div>
 
-        <!-- ADVERTENCIA CLARA SOBRE SOLICITUD DE DATOS DE PAGO -->
-        <div class="payment-gate-warning" role="alert">
-          <strong>Aviso importante:</strong> no solicites los datos de pago a menos que vayas a concretar tu compra ahora mismo. Los datos de cuenta se habilitan únicamente al confirmar un pedido real.
+        <!-- DATOS OFICIALES DE PAGO VISIBLES DIRECTAMENTE AL ELEGIR PRODUCTOS -->
+        <div class="revealed-pay-card" id="revealedPayCard">
+          <div class="revealed-pay-head">
+            <strong id="revealedPayTitle">Datos Oficiales para tu Pago</strong>
+            <button type="button" class="btn btn-gold btn-sm" id="btnCopyPayData">Copiar Datos</button>
+          </div>
+          <div class="revealed-pay-body" id="revealedPayBody"></div>
+          <p class="revealed-pay-warn">
+            Haz tu pago y envíanos el capture junto con el resumen de tu pedido por el chat para validar y despachar.
+          </p>
         </div>
 
-        <label class="confirm-check" for="chkCommitPurchase">
-          <input type="checkbox" id="chkCommitPurchase" />
-          <span>Confirmo que voy a realizar mi compra ahora y quiero ver los datos oficiales de pago para enviar mi comprobante.</span>
-        </label>
-
-        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnSubmitOrder" disabled>
-          Confirmar Pedido y Ver Datos de Pago
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnSubmitOrder">
+          Generar Resumen del Pedido
         </button>
 
         <div id="orderSummaryBox" class="order-summary hidden" aria-live="polite">
           <div class="summary-head">
-            <strong id="orderRefBadge">Pedido confirmado</strong>
+            <strong id="orderRefBadge">Pedido listo</strong>
             <button type="button" class="btn btn-secondary btn-sm" id="btnCopyOrder">Copiar Resumen</button>
           </div>
           <p class="summary-status" id="orderSaveStatus"></p>
-
-          <!-- DATOS OFICIALES DE PAGO (SOLO VISIBLES TRAS CONFIRMAR PEDIDO REAL) -->
-          <div class="revealed-pay-card" id="revealedPayCard">
-            <div class="revealed-pay-head">
-              <strong id="revealedPayTitle">Datos Oficiales para tu Pago</strong>
-              <button type="button" class="btn btn-gold btn-sm" id="btnCopyPayData">Copiar Datos</button>
-            </div>
-            <div class="revealed-pay-body" id="revealedPayBody"></div>
-            <p class="revealed-pay-warn">
-              Realiza tu pago y envíanos el capture junto con el resumen de abajo por nuestro chat para validar y despachar tu pedido.
-            </p>
-          </div>
-
           <textarea id="orderSummaryText" rows="8" readonly aria-label="Resumen de pedido generado"></textarea>
         </div>
       </form>
