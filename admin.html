@@ -982,8 +982,10 @@
         map.forEach(function (cli, code) {
           const dir = clientDirectory && clientDirectory[code];
           if (dir) {
-            if (dir.phone) cli.phones.add(dir.phone);
-            if (dir.name) cli.aliases.add(dir.name);
+            if (Array.isArray(dir.phones)) dir.phones.forEach(function (ph) { if (ph) cli.phones.add(ph); });
+            else if (dir.phone) cli.phones.add(dir.phone);
+            if (Array.isArray(dir.names)) dir.names.forEach(function (nm) { if (nm) cli.aliases.add(nm); });
+            else if (dir.name) cli.aliases.add(dir.name);
           }
           cli.timeline.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); });
         });
