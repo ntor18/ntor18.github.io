@@ -2240,3 +2240,101 @@ button, input, select, textarea {
   flex-shrink: 0;
   filter: drop-shadow(0 2px 8px rgba(0, 229, 255, 0.22));
 }
+
+/* Corrección responsive móvil: header sin solapamientos, logo proporcionado y top-strip limpio */
+.header-inner {
+  gap: 10px !important;
+  flex-wrap: nowrap !important;
+}
+.brand {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  gap: 10px !important;
+  overflow: hidden;
+}
+.brand-logo-img {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  object-fit: contain !important;
+}
+.brand-copy {
+  min-width: 0;
+  overflow: hidden;
+}
+.brand-copy strong,
+.brand-copy small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.header-actions {
+  flex-shrink: 0 !important;
+  gap: 8px !important;
+}
+.site-footer {
+  padding-bottom: 78px !important;
+}
+
+@media (max-width: 680px) {
+  .top-strip {
+    padding: 6px 0 !important;
+  }
+  .top-strip-inner {
+    gap: 4px 10px !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    justify-content: center !important;
+  }
+  .top-strip .sep {
+    display: none !important;
+  }
+  .top-strip-inner > span:not(.sep) {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .header-inner {
+    padding: 9px 0 !important;
+    gap: 8px !important;
+  }
+  .brand {
+    gap: 8px !important;
+  }
+  .brand-logo-img {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+  }
+  .brand-copy strong {
+    font-size: 13.5px !important;
+    line-height: 1.15 !important;
+  }
+  .brand-copy small {
+    font-size: 10.5px !important;
+    line-height: 1.2 !important;
+  }
+  .header-actions {
+    gap: 6px !important;
+  }
+  .currency-switch {
+    padding: 2px !important;
+  }
+  .cur-btn {
+    padding: 5px 8px !important;
+    font-size: 11px !important;
+  }
+  .cart-trigger {
+    padding: 6px 10px !important;
+    gap: 5px !important;
+  }
+  .wa-float-btn {
+    right: 12px !important;
+    bottom: 14px !important;
+    padding: 10px 14px !important;
+    font-size: 12.5px !important;
+  }
+}
