@@ -31,9 +31,9 @@
   ],
   "blockedIpHashes": [],
   "stats": {
-    "activeCodes": 2410,
+    "activeCodes": 2411,
     "blockedSpamAndRevoked": 23,
     "blockedIps": 0
   },
-  "updatedAt": "2026-12-08T12:49:52.551Z"
+  "updatedAt": "2026-12-08T12:55:14.480Z"
 }
