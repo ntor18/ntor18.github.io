@@ -179,15 +179,27 @@
         </section>
       </div>
 
-      <!-- GENERADOR DE ENLACE DIRECTO -->
-      <section class="card">
-        <h2>Generar Enlace Directo con Clave</h2>
-        <p>Pega un código de la SuperApp para copiar un enlace directo que prellena la clave del cliente (si luego lo revocas arriba, el enlace queda bloqueado al instante).</p>
-        <div class="row">
-          <input type="text" id="quickLinkCode" placeholder="Ej: ENC-021824" style="flex:1;min-width:180px;text-transform:uppercase;" />
-          <button type="button" class="btn btn-primary" id="btnCopyQuickLink">Copiar Enlace Directo</button>
-        </div>
-      </section>
+      <!-- BLOQUEO DE IPS + ENLACE DIRECTO -->
+      <div class="grid-2">
+        <section class="card">
+          <h2>IPs Bloqueadas</h2>
+          <p>Agrega una o varias IPs (una por línea) para impedirles entrar a la web aunque cambien de clave.</p>
+          <textarea id="blockIpInput" placeholder="190.200.10.25&#10;186.14.22.90"></textarea>
+          <div class="row" style="margin-top:10px;">
+            <button type="button" class="btn btn-danger" id="btnBlockIp">Bloquear IPs</button>
+          </div>
+          <div id="blockedIpsList" class="pill-list"></div>
+        </section>
+
+        <section class="card">
+          <h2>Generar Enlace Directo con Clave</h2>
+          <p>Pega un código de la SuperApp para copiar un enlace directo que prellena la clave del cliente (si luego lo revocas, el enlace se bloquea al instante).</p>
+          <div class="row" style="margin-top:12px;">
+            <input type="text" id="quickLinkCode" placeholder="Ej: ENC-021824" style="flex:1;min-width:180px;text-transform:uppercase;" />
+            <button type="button" class="btn btn-primary" id="btnCopyQuickLink">Copiar Enlace</button>
+          </div>
+        </section>
+      </div>
     </main>
   </div>
 
@@ -200,7 +212,7 @@
 
       let token = '';
       let fileSha = '';
-      let cfg = { mode: 'pattern_plus_revoked', sitePaused: false, revoked: [], allowed: [], updatedAt: '' };
+      let cfg = { mode: 'pattern_plus_revoked', sitePaused: false, maxFailedAttempts: 5, revoked: [], allowed: [], blockedIps: [], updatedAt: '' };
 
       function $(id) { return document.getElementById(id); }
 
@@ -253,8 +265,10 @@
         cfg = {
           mode: parsed.mode || 'pattern_plus_revoked',
           sitePaused: Boolean(parsed.sitePaused),
+          maxFailedAttempts: Number(parsed.maxFailedAttempts) || 5,
           revoked: Array.isArray(parsed.revoked) ? parsed.revoked.map(function (x) { return String(x).toUpperCase(); }) : [],
           allowed: Array.isArray(parsed.allowed) ? parsed.allowed.map(function (x) { return String(x).toUpperCase(); }) : [],
+          blockedIps: Array.isArray(parsed.blockedIps) ? parsed.blockedIps.map(function (x) { return String(x).trim(); }).filter(Boolean) : [],
           updatedAt: parsed.updatedAt || ''
         };
         renderPanel();
@@ -311,6 +325,15 @@
               return '<span class="pill pill-allow">' + c + ' <button type="button" data-unallow="' + c + '" title="Quitar">✕</button></span>';
             }).join('')
           : '<span style="font-size:12px;color:var(--muted);">Sin claves personalizadas agregadas.</span>';
+
+        const ipEl = $('blockedIpsList');
+        if (ipEl) {
+          ipEl.innerHTML = cfg.blockedIps.length
+            ? cfg.blockedIps.map(function (ip) {
+                return '<span class="pill pill-rev">' + ip + ' <button type="button" data-unblock-ip="' + ip + '" title="Desbloquear IP">✕</button></span>';
+              }).join('')
+            : '<span style="font-size:12px;color:var(--muted);">No hay IPs bloqueadas manualmente.</span>';
+        }
       }
 
       async function connect(tok) {
@@ -367,7 +390,29 @@
         try { await saveConfig('Admin: allow ' + codes.join(',')); } catch (e) { showStatus(e.message, true); }
       });
 
+      $('btnBlockIp')?.addEventListener('click', async function () {
+        const ips = Array.from(
+          new Set(
+            String($('blockIpInput').value || '')
+              .split(/[\r\n,;]+/)
+              .map(function (s) { return s.trim(); })
+              .filter(Boolean)
+          )
+        );
+        if (!ips.length) return showStatus('Escribe al menos una IP para bloquear.', true);
+        cfg.blockedIps = Array.from(new Set(cfg.blockedIps.concat(ips)));
+        $('blockIpInput').value = '';
+        try { await saveConfig('Admin: block IPs ' + ips.join(',')); } catch (e) { showStatus(e.message, true); }
+      });
+
       document.body.addEventListener('click', async function (e) {
+        const unip = e.target.closest('[data-unblock-ip]');
+        if (unip) {
+          const ip = unip.dataset.unblockIp;
+          cfg.blockedIps = cfg.blockedIps.filter(function (x) { return x !== ip; });
+          try { await saveConfig('Admin: unblock IP ' + ip); } catch (err) { showStatus(err.message, true); }
+          return;
+        }
         const unrev = e.target.closest('[data-unrevoke]');
         if (unrev) {
           const code = unrev.dataset.unrevoke;

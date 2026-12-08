@@ -100,32 +100,111 @@
     return { mode: 'pattern_plus_revoked', sitePaused: false, revoked: [], allowed: [] };
   }
 
+  let cachedClientIp = '';
+  async function fetchClientIp() {
+    if (cachedClientIp) return cachedClientIp;
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 2500);
+      const r = await fetch('https://api.ipify.org?format=json', { signal: ctrl.signal, cache: 'no-store' });
+      clearTimeout(timer);
+      if (r.ok) {
+        const j = await r.json();
+        if (j && j.ip) cachedClientIp = String(j.ip).trim();
+      }
+    } catch (_e) {}
+    return cachedClientIp;
+  }
+
+  function getFailedAttempts() {
+    let count = 0;
+    try {
+      count = Math.max(count, parseInt(localStorage.getItem('cvs_fail_cnt') || '0', 10) || 0);
+    } catch (_e) {}
+    try {
+      const m = document.cookie.match(/(?:^|;\s*)cvs_fail_cnt=(\d+)/);
+      if (m) count = Math.max(count, parseInt(m[1], 10) || 0);
+    } catch (_e) {}
+    return count;
+  }
+
+  function isPermanentlyLockedLocal() {
+    try {
+      if (localStorage.getItem('cvs_ip_locked') === '1') return true;
+    } catch (_e) {}
+    try {
+      if (/(?:^|;\s*)cvs_ip_locked=1/.test(document.cookie)) return true;
+    } catch (_e) {}
+    return false;
+  }
+
+  function setFailedAttempts(n, locked) {
+    try {
+      localStorage.setItem('cvs_fail_cnt', String(n));
+      if (locked) localStorage.setItem('cvs_ip_locked', '1');
+    } catch (_e) {}
+    try {
+      const exp = 'max-age=31536000; path=/; SameSite=Lax';
+      document.cookie = 'cvs_fail_cnt=' + n + '; ' + exp;
+      if (locked) document.cookie = 'cvs_ip_locked=1; ' + exp;
+    } catch (_e) {}
+  }
+
+  function clearFailedAttempts() {
+    try { localStorage.removeItem('cvs_fail_cnt'); } catch (_e) {}
+    try { document.cookie = 'cvs_fail_cnt=0; max-age=0; path=/'; } catch (_e) {}
+  }
+
+  function showPermanentLockout(msg) {
+    state.activeAccessCode = '';
+    try { sessionStorage.removeItem('cvs_access_code'); } catch (_e) {}
+    $('storeApp').classList.add('hidden');
+    $('accessGate').classList.remove('hidden');
+    document.body.classList.add('no-scroll');
+    $('accessForm').classList.add('hidden');
+    const box = $('accessLockedBox');
+    const reasonEl = $('accessLockedReason');
+    if (reasonEl) reasonEl.textContent = msg || 'Acceso bloqueado por superar el límite de intentos fallidos.';
+    if (box) box.classList.remove('hidden');
+  }
+
   async function verifyAccessCodeLive(rawCode) {
     const code = String(rawCode || '').trim().toUpperCase();
-    if (!code) return { ok: false, reason: 'Ingresa la clave que recibiste en el chat.' };
+    if (!code) return { ok: false, countAsFail: false, reason: 'Ingresa la clave que recibiste en el chat.' };
 
-    const cfg = await fetchLiveAccessControl();
+    const [cfg, ip] = await Promise.all([fetchLiveAccessControl(), fetchClientIp()]);
+    const maxAttempts = Number(cfg.maxFailedAttempts) > 0 ? Number(cfg.maxFailedAttempts) : 5;
+    const blockedIps = (Array.isArray(cfg.blockedIps) ? cfg.blockedIps : []).map((x) => String(x).trim());
+
+    if ((ip && blockedIps.includes(ip)) || isPermanentlyLockedLocal()) {
+      return {
+        ok: false,
+        hardBlock: true,
+        reason: 'Tu conexión (' + (ip || 'este dispositivo') + ') está bloqueada por intentos fallidos repetidos.'
+      };
+    }
+
     if (cfg.sitePaused) {
-      return { ok: false, reason: 'El catálogo está en pausa temporalmente. Escríbenos por el chat.' };
+      return { ok: false, countAsFail: false, reason: 'El catálogo está en pausa temporalmente. Escríbenos por el chat.' };
     }
 
     const revoked = (Array.isArray(cfg.revoked) ? cfg.revoked : []).map((x) => String(x).trim().toUpperCase());
     const allowed = (Array.isArray(cfg.allowed) ? cfg.allowed : []).map((x) => String(x).trim().toUpperCase());
 
     if (revoked.includes(code)) {
-      return { ok: false, reason: 'Esta clave ya fue revocada o venció. Solicita un acceso nuevo en nuestro chat.' };
+      return { ok: false, countAsFail: true, maxAttempts, ip, reason: 'Esta clave ya fue revocada o venció.' };
     }
 
     if (cfg.mode === 'strict_whitelist') {
       if (!allowed.includes(code)) {
-        return { ok: false, reason: 'Clave no autorizada. Verifica el código o solicita acceso en nuestro chat.' };
+        return { ok: false, countAsFail: true, maxAttempts, ip, reason: 'Clave incorrecta o no autorizada.' };
       }
       return { ok: true, code };
     }
 
     const matchesOfficial = SUPERAPP_CODE_REGEX.test(code) || allowed.includes(code);
     if (!matchesOfficial) {
-      return { ok: false, reason: 'Formato de clave inválido. Usa el código enviado por nosotros (ej. ENC-021824).' };
+      return { ok: false, countAsFail: true, maxAttempts, ip, reason: 'Clave incorrecta. Usa el código enviado por nuestro chat (ej. ENC-021824).' };
     }
     return { ok: true, code };
   }
@@ -146,6 +225,7 @@
   }
 
   function unlockStore(code) {
+    clearFailedAttempts();
     state.activeAccessCode = code;
     try { sessionStorage.setItem('cvs_access_code', code); } catch (_e) {}
     const badge = $('activeCodeBadge');
@@ -163,17 +243,32 @@
       if (!state.activeAccessCode) return;
       const check = await verifyAccessCodeLive(state.activeAccessCode);
       if (!check.ok) {
-        lockStore(check.reason);
+        if (check.hardBlock) showPermanentLockout(check.reason);
+        else lockStore(check.reason);
       }
     }, 60000);
   }
 
-  /* ================= ACCESS GATE (+18 + CLAVE SUPERAPP) ================= */
+  /* ================= ACCESS GATE (+18 + CLAVE SUPERAPP + BLOQUEO IP/INTENTOS) ================= */
   function initAccessGate() {
     const inp = $('accessCodeInput');
     const chk = $('chkAge18');
     const errEl = $('accessError');
     const btn = $('btnAccessEnter');
+
+    if (isPermanentlyLockedLocal()) {
+      showPermanentLockout('Acceso bloqueado por superar el máximo de intentos fallidos desde este dispositivo.');
+      return;
+    }
+
+    // Verificar IP contra blockedIps desde el inicio
+    Promise.all([fetchLiveAccessControl(), fetchClientIp()]).then(([cfg, ip]) => {
+      const blockedIps = (Array.isArray(cfg.blockedIps) ? cfg.blockedIps : []).map((x) => String(x).trim());
+      if (ip && blockedIps.includes(ip)) {
+        setFailedAttempts(99, true);
+        showPermanentLockout('Acceso bloqueado para tu IP (' + ip + ').');
+      }
+    });
 
     // Soportar enlace directo ?k=ENC-021824
     try {
@@ -192,6 +287,8 @@
           if (res.ok) {
             unlockStore(res.code);
             startLiveRevocationWatch();
+          } else if (res.hardBlock) {
+            showPermanentLockout(res.reason);
           } else {
             lockStore(res.reason);
           }
@@ -202,6 +299,11 @@
     $('accessForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       errEl.classList.add('hidden');
+      if (isPermanentlyLockedLocal()) {
+        showPermanentLockout('Acceso bloqueado por superar el límite de intentos fallidos.');
+        return;
+      }
+
       const code = (inp ? inp.value : '').trim().toUpperCase();
       if (!code) {
         errEl.textContent = 'Escribe tu clave de acceso para continuar.';
@@ -219,11 +321,35 @@
       const res = await verifyAccessCodeLive(code);
       btn.disabled = false;
       btn.textContent = 'Entrar al Catálogo';
+
       if (!res.ok) {
+        if (res.hardBlock) {
+          setFailedAttempts(99, true);
+          showPermanentLockout(res.reason);
+          return;
+        }
+        if (res.countAsFail) {
+          const maxA = res.maxAttempts || 5;
+          const nextCnt = getFailedAttempts() + 1;
+          const lockedNow = nextCnt >= maxA;
+          setFailedAttempts(nextCnt, lockedNow);
+          if (lockedNow) {
+            showPermanentLockout(
+              'Acceso bloqueado permanentemente tras ' + maxA + ' intentos fallidos' +
+              (res.ip ? ' (IP: ' + res.ip + ')' : '') + '.'
+            );
+            return;
+          }
+          const left = maxA - nextCnt;
+          errEl.textContent = res.reason + ' Te ' + (left === 1 ? 'queda 1 intento' : 'quedan ' + left + ' intentos') + ' antes del bloqueo.';
+          errEl.classList.remove('hidden');
+          return;
+        }
         errEl.textContent = res.reason;
         errEl.classList.remove('hidden');
         return;
       }
+
       unlockStore(res.code);
       startLiveRevocationWatch();
       showToast('Acceso confirmado · Bienvenido a Caracas Vap Shop');

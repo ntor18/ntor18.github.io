@@ -1,7 +1,9 @@
 {
   "mode": "pattern_plus_revoked",
   "sitePaused": false,
+  "maxFailedAttempts": 5,
   "revoked": [],
   "allowed": [],
-  "updatedAt": "2026-12-08T00:40:00Z"
+  "blockedIps": [],
+  "updatedAt": "2026-12-08T00:46:00Z"
 }
