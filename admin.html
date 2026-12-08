@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+  <title>Panel Admin — Control de Accesos · Caracas Vap Shop</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --elev: #0e1320;
+      --card: #141b2b;
+      --border: rgba(255, 255, 255, 0.1);
+      --txt: #f8fafc;
+      --soft: #cbd5e1;
+      --muted: #94a3b8;
+      --cyan: #00e5ff;
+      --violet: #7c3aed;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--txt);
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 22px;
+      padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .topbar h1 { font-size: 20px; font-weight: 800; }
+    .topbar small { display: block; color: var(--muted); font-size: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; margin-bottom: 18px;
+    }
+    .card h2 { font-size: 16px; margin-bottom: 6px; color: var(--cyan); }
+    .card p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    label { display: block; font-size: 12.5px; font-weight: 700; color: var(--soft); margin-bottom: 6px; }
+    input[type="password"], input[type="text"], select, textarea {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--txt); font-size: 14px; font-family: inherit;
+    }
+    textarea { min-height: 92px; font-family: Consolas, monospace; font-size: 13px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .btn {
+      border: 1px solid transparent; border-radius: 10px; padding: 10px 16px;
+      font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #00e5ff, #7c3aed); color: #050811; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ok { background: var(--ok); color: #04130c; }
+    .btn-ghost { background: transparent; border-color: var(--border); color: var(--soft); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .status-bar {
+      padding: 12px 14px; border-radius: 12px; margin-bottom: 16px;
+      font-size: 13px; font-weight: 600; display: none;
+    }
+    .status-bar.show { display: block; }
+    .status-bar.ok { background: rgba(16,185,129,.15); border: 1px solid rgba(16,185,129,.4); color: #a7f3d0; }
+    .status-bar.err { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.4); color: #fecaca; }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 10px; border-radius: 999px; font-family: Consolas, monospace;
+      font-size: 12.5px; font-weight: 700;
+    }
+    .pill-rev { background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.45); color: #fecaca; }
+    .pill-allow { background: rgba(16,185,129,.16); border: 1px solid rgba(16,185,129,.45); color: #a7f3d0; }
+    .pill button {
+      border: none; background: transparent; color: inherit;
+      cursor: pointer; font-weight: 900; font-size: 14px; line-height: 1;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: var(--elev); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .kpi span { display: block; font-size: 11.5px; color: var(--muted); }
+    .kpi strong { font-size: 22px; color: var(--txt); }
+    .hidden { display: none !important; }
+    @media (max-width: 720px) { .grid-2, .kpi-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <h1>Control de Claves — Caracas Vap Shop</h1>
+        <small>Revoca o autoriza códigos de la SuperApp en tiempo real (efecto inmediato en la web)</small>
+      </div>
+      <div class="row">
+        <a href="/" class="btn btn-ghost btn-sm" style="text-decoration:none;">Ver Tienda</a>
+        <button type="button" class="btn btn-ghost btn-sm hidden" id="btnLogout">Cerrar sesión</button>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar" role="status" aria-live="polite"></div>
+
+    <!-- LOGIN CON TOKEN DE GITHUB (NUNCA SE GUARDA EN EL REPO) -->
+    <section class="card" id="loginCard">
+      <h2>Acceso Administrador</h2>
+      <p>Ingresa tu token personal de GitHub (<code>ntor18</code>) para leer y modificar el control de accesos en tiempo real. El token solo se guarda en la sesión de tu navegador.</p>
+      <div style="margin-bottom:12px;">
+        <label for="tokenInput">GitHub Personal Access Token (permiso repo)</label>
+        <input type="password" id="tokenInput" placeholder="Pega tu token personal de GitHub" autocomplete="off" />
+      </div>
+      <button type="button" class="btn btn-primary" id="btnConnect">Conectar Panel Admin</button>
+    </section>
+
+    <!-- PANEL PRINCIPAL -->
+    <main id="adminPanel" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <span>Estado del sitio</span>
+          <strong id="kpiSiteState">Activo</strong>
+        </div>
+        <div class="kpi">
+          <span>Claves revocadas</span>
+          <strong id="kpiRevoked">0</strong>
+        </div>
+        <div class="kpi">
+          <span>Claves extra autorizadas</span>
+          <strong id="kpiAllowed">0</strong>
+        </div>
+      </div>
+
+      <!-- MODO Y PAUSA DE EMERGENCIA -->
+      <section class="card">
+        <h2>Modo de Acceso y Control General</h2>
+        <p>Elige cómo valida la web las claves de tus clientes o pausa el acceso al catálogo al instante.</p>
+        <div class="row" style="margin-bottom:14px;">
+          <div style="flex:1;min-width:240px;">
+            <label for="modeSelect">Modo de validación</label>
+            <select id="modeSelect">
+              <option value="pattern_plus_revoked">Códigos SuperApp (ENC-XXXXXX / legados) + Claves extra — bloqueando revocadas</option>
+              <option value="strict_whitelist">Lista blanca estricta (solo entran las claves agregadas manualmente abajo)</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnSaveMode" style="margin-top:20px;">Guardar Modo</button>
+        </div>
+        <div class="row" style="justify-content:space-between;padding-top:12px;border-top:1px solid var(--border);">
+          <div>
+            <strong style="font-size:14px;">Interruptor de Pausa Total</strong>
+            <div style="font-size:12px;color:var(--muted);">Si lo activas, nadie podrá entrar al catálogo aunque tenga clave válida.</div>
+          </div>
+          <button type="button" class="btn btn-danger" id="btnTogglePause">Pausar Acceso al Catálogo</button>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <!-- REVOCAR CÓDIGOS -->
+        <section class="card">
+          <h2>Revocar Claves (Bloqueo Inmediato)</h2>
+          <p>Pega uno o varios códigos entregados por la SuperApp (uno por línea o separados por coma, ej. <code>ENC-021824</code>). El cliente perderá el acceso al instante.</p>
+          <textarea id="revokeInput" placeholder="ENC-021824&#10;ENC-059727"></textarea>
+          <div class="row" style="margin-top:10px;">
+            <button type="button" class="btn btn-danger" id="btnRevoke">Revocar Claves</button>
+          </div>
+          <div id="revokedList" class="pill-list"></div>
+        </section>
+
+        <!-- AUTORIZAR CLAVES PERSONALIZADAS / VIP -->
+        <section class="card">
+          <h2>Claves Personalizadas / Enlace Rápido</h2>
+          <p>Agrega claves manuales (ej. <code>VIP-2026</code> o <code>MAYOR-01</code>) y genera enlaces con la clave prellenada para enviar al cliente.</p>
+          <textarea id="allowInput" placeholder="VIP-CARACAS&#10;MAYOR-01"></textarea>
+          <div class="row" style="margin-top:10px;">
+            <button type="button" class="btn btn-ok" id="btnAllow">Autorizar Claves</button>
+          </div>
+          <div id="allowedList" class="pill-list"></div>
+        </section>
+      </div>
+
+      <!-- GENERADOR DE ENLACE DIRECTO -->
+      <section class="card">
+        <h2>Generar Enlace Directo con Clave</h2>
+        <p>Pega un código de la SuperApp para copiar un enlace directo que prellena la clave del cliente (si luego lo revocas arriba, el enlace queda bloqueado al instante).</p>
+        <div class="row">
+          <input type="text" id="quickLinkCode" placeholder="Ej: ENC-021824" style="flex:1;min-width:180px;text-transform:uppercase;" />
+          <button type="button" class="btn btn-primary" id="btnCopyQuickLink">Copiar Enlace Directo</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    'use strict';
+    (function () {
+      const OWNER = 'ntor18';
+      const REPO = 'ntor18.github.io';
+      const FILE_PATH = 'access-control.json';
+
+      let token = '';
+      let fileSha = '';
+      let cfg = { mode: 'pattern_plus_revoked', sitePaused: false, revoked: [], allowed: [], updatedAt: '' };
+
+      function $(id) { return document.getElementById(id); }
+
+      function showStatus(msg, isErr) {
+        const el = $('statusBar');
+        el.textContent = msg;
+        el.className = 'status-bar show ' + (isErr ? 'err' : 'ok');
+      }
+
+      function normalizeCodes(raw) {
+        return Array.from(
+          new Set(
+            String(raw || '')
+              .split(/[\r\n,;]+/)
+              .map(function (s) { return s.trim().toUpperCase(); })
+              .filter(Boolean)
+          )
+        );
+      }
+
+      function b64DecodeUtf8(b64) {
+        const clean = String(b64 || '').replace(/\s+/g, '');
+        const bin = atob(clean);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+
+      function b64EncodeUtf8(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      async function loadConfig() {
+        const url = 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + FILE_PATH + '?t=' + Date.now();
+        const res = await fetch(url, {
+          headers: {
+            Authorization: 'Bearer ' + token,
+            Accept: 'application/vnd.github+json'
+          }
+        });
+        if (!res.ok) {
+          throw new Error('No se pudo conectar (HTTP ' + res.status + '). Verifica tu token.');
+        }
+        const data = await res.json();
+        fileSha = data.sha;
+        const parsed = JSON.parse(b64DecodeUtf8(data.content));
+        cfg = {
+          mode: parsed.mode || 'pattern_plus_revoked',
+          sitePaused: Boolean(parsed.sitePaused),
+          revoked: Array.isArray(parsed.revoked) ? parsed.revoked.map(function (x) { return String(x).toUpperCase(); }) : [],
+          allowed: Array.isArray(parsed.allowed) ? parsed.allowed.map(function (x) { return String(x).toUpperCase(); }) : [],
+          updatedAt: parsed.updatedAt || ''
+        };
+        renderPanel();
+      }
+
+      async function saveConfig(commitMsg) {
+        cfg.updatedAt = new Date().toISOString();
+        const bodyJson = JSON.stringify(cfg, null, 2) + '\n';
+        const url = 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + FILE_PATH;
+        const res = await fetch(url, {
+          method: 'PUT',
+          headers: {
+            Authorization: 'Bearer ' + token,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            message: commitMsg || 'Update access-control.json',
+            content: b64EncodeUtf8(bodyJson),
+            sha: fileSha
+          })
+        });
+        if (!res.ok) {
+          const txt = await res.text();
+          throw new Error('Error guardando cambios (HTTP ' + res.status + '): ' + txt.slice(0, 180));
+        }
+        const out = await res.json();
+        fileSha = out.content && out.content.sha ? out.content.sha : fileSha;
+        renderPanel();
+        showStatus('Cambios aplicados en vivo (' + new Date().toLocaleTimeString() + ').', false);
+      }
+
+      function renderPanel() {
+        $('kpiSiteState').textContent = cfg.sitePaused ? 'PAUSADO' : 'Activo';
+        $('kpiSiteState').style.color = cfg.sitePaused ? '#fca5a5' : '#6ee7b7';
+        $('kpiRevoked').textContent = String(cfg.revoked.length);
+        $('kpiAllowed').textContent = String(cfg.allowed.length);
+        $('modeSelect').value = cfg.mode;
+
+        const btnP = $('btnTogglePause');
+        btnP.textContent = cfg.sitePaused ? 'Reactivar Acceso al Catálogo' : 'Pausar Acceso al Catálogo';
+        btnP.className = 'btn ' + (cfg.sitePaused ? 'btn-ok' : 'btn-danger');
+
+        const revEl = $('revokedList');
+        revEl.innerHTML = cfg.revoked.length
+          ? cfg.revoked.map(function (c) {
+              return '<span class="pill pill-rev">' + c + ' <button type="button" data-unrevoke="' + c + '" title="Desbloquear">✕</button></span>';
+            }).join('')
+          : '<span style="font-size:12px;color:var(--muted);">No hay claves revocadas.</span>';
+
+        const alwEl = $('allowedList');
+        alwEl.innerHTML = cfg.allowed.length
+          ? cfg.allowed.map(function (c) {
+              return '<span class="pill pill-allow">' + c + ' <button type="button" data-unallow="' + c + '" title="Quitar">✕</button></span>';
+            }).join('')
+          : '<span style="font-size:12px;color:var(--muted);">Sin claves personalizadas agregadas.</span>';
+      }
+
+      async function connect(tok) {
+        token = String(tok || '').trim();
+        if (!token) return showStatus('Ingresa tu GitHub Personal Access Token.', true);
+        try {
+          await loadConfig();
+          try { sessionStorage.setItem('cvs_admin_gh_tok', token); } catch (_e) {}
+          $('loginCard').classList.add('hidden');
+          $('adminPanel').classList.remove('hidden');
+          $('btnLogout').classList.remove('hidden');
+          showStatus('Conectado al control de accesos en vivo.', false);
+        } catch (err) {
+          showStatus(err.message, true);
+        }
+      }
+
+      $('btnConnect').addEventListener('click', function () { connect($('tokenInput').value); });
+      $('btnLogout').addEventListener('click', function () {
+        token = '';
+        try { sessionStorage.removeItem('cvs_admin_gh_tok'); } catch (_e) {}
+        $('adminPanel').classList.add('hidden');
+        $('btnLogout').classList.add('hidden');
+        $('loginCard').classList.remove('hidden');
+        $('tokenInput').value = '';
+        showStatus('Sesión cerrada.', false);
+      });
+
+      $('btnSaveMode').addEventListener('click', async function () {
+        cfg.mode = $('modeSelect').value;
+        try { await saveConfig('Admin: change access mode to ' + cfg.mode); } catch (e) { showStatus(e.message, true); }
+      });
+
+      $('btnTogglePause').addEventListener('click', async function () {
+        cfg.sitePaused = !cfg.sitePaused;
+        try { await saveConfig('Admin: sitePaused=' + cfg.sitePaused); } catch (e) { showStatus(e.message, true); }
+      });
+
+      $('btnRevoke').addEventListener('click', async function () {
+        const codes = normalizeCodes($('revokeInput').value);
+        if (!codes.length) return showStatus('Escribe al menos un código para revocar.', true);
+        cfg.revoked = Array.from(new Set(cfg.revoked.concat(codes)));
+        cfg.allowed = cfg.allowed.filter(function (c) { return codes.indexOf(c) === -1; });
+        $('revokeInput').value = '';
+        try { await saveConfig('Admin: revoke ' + codes.join(',')); } catch (e) { showStatus(e.message, true); }
+      });
+
+      $('btnAllow').addEventListener('click', async function () {
+        const codes = normalizeCodes($('allowInput').value);
+        if (!codes.length) return showStatus('Escribe al menos una clave para autorizar.', true);
+        cfg.allowed = Array.from(new Set(cfg.allowed.concat(codes)));
+        cfg.revoked = cfg.revoked.filter(function (c) { return codes.indexOf(c) === -1; });
+        $('allowInput').value = '';
+        try { await saveConfig('Admin: allow ' + codes.join(',')); } catch (e) { showStatus(e.message, true); }
+      });
+
+      document.body.addEventListener('click', async function (e) {
+        const unrev = e.target.closest('[data-unrevoke]');
+        if (unrev) {
+          const code = unrev.dataset.unrevoke;
+          cfg.revoked = cfg.revoked.filter(function (c) { return c !== code; });
+          try { await saveConfig('Admin: unrevoke ' + code); } catch (err) { showStatus(err.message, true); }
+          return;
+        }
+        const unalw = e.target.closest('[data-unallow]');
+        if (unalw) {
+          const code = unalw.dataset.unallow;
+          cfg.allowed = cfg.allowed.filter(function (c) { return c !== code; });
+          try { await saveConfig('Admin: remove allowed ' + code); } catch (err) { showStatus(err.message, true); }
+        }
+      });
+
+      $('btnCopyQuickLink').addEventListener('click', async function () {
+        const code = $('quickLinkCode').value.trim().toUpperCase();
+        if (!code) return showStatus('Escribe un código primero (ej. ENC-021824).', true);
+        const link = 'https://caracasvapshop.cc.cd/?k=' + encodeURIComponent(code);
+        try {
+          await navigator.clipboard.writeText(link);
+          showStatus('Enlace copiado: ' + link, false);
+        } catch (_e) {
+          showStatus('Enlace: ' + link, false);
+        }
+      });
+
+      try {
+        const saved = sessionStorage.getItem('cvs_admin_gh_tok');
+        if (saved) connect(saved);
+      } catch (_e) {}
+    })();
+  </script>
+</body>
+</html>

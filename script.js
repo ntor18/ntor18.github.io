@@ -25,7 +25,7 @@
     whMixQty: { wh_fume: 0, wh_cali: 0, wh_hqd: 0, wh_elf: 0, wh_death: 0, wh_fern: 0 },
     modalProduct: null,
     modalVariant: '',
-    bpState: null
+    activeAccessCode: ''
   };
 
   function $(id) {
@@ -67,39 +67,166 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  async function initBrewPageState() {
+  const SUPERAPP_CODE_REGEX = /^(ENC-\d{6}|(VAPE|POD|KIT|CLOUD|ZONE|NOVA|STAR|WEB|VN|NV|VP)\d{4})$/i;
+  const ACCESS_API_URL = 'https://api.github.com/repos/ntor18/ntor18.github.io/contents/access-control.json';
+
+  function b64DecodeUtf8(b64) {
+    const clean = String(b64 || '').replace(/\s+/g, '');
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  async function fetchLiveAccessControl() {
+    // 1) Consulta en tiempo real a GitHub Contents API (sin caché de Pages: revocación inmediata)
     try {
-      if (typeof window.bp !== 'undefined' && typeof window.bp.state === 'function') {
-        state.bpState = await window.bp.state();
+      const r = await fetch(ACCESS_API_URL + '?t=' + Date.now(), {
+        cache: 'no-store',
+        headers: { Accept: 'application/vnd.github+json' }
+      });
+      if (r.ok) {
+        const j = await r.json();
+        if (j && j.content) return JSON.parse(b64DecodeUtf8(j.content));
       }
-    } catch (_e) {
-      state.bpState = null;
+    } catch (_e) {}
+
+    // 2) Respaldo directo contra access-control.json en el mismo dominio
+    try {
+      const r2 = await fetch('access-control.json?t=' + Date.now(), { cache: 'no-store' });
+      if (r2.ok) return await r2.json();
+    } catch (_e) {}
+
+    return { mode: 'pattern_plus_revoked', sitePaused: false, revoked: [], allowed: [] };
+  }
+
+  async function verifyAccessCodeLive(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) return { ok: false, reason: 'Ingresa la clave que recibiste en el chat.' };
+
+    const cfg = await fetchLiveAccessControl();
+    if (cfg.sitePaused) {
+      return { ok: false, reason: 'El catálogo está en pausa temporalmente. Escríbenos por el chat.' };
+    }
+
+    const revoked = (Array.isArray(cfg.revoked) ? cfg.revoked : []).map((x) => String(x).trim().toUpperCase());
+    const allowed = (Array.isArray(cfg.allowed) ? cfg.allowed : []).map((x) => String(x).trim().toUpperCase());
+
+    if (revoked.includes(code)) {
+      return { ok: false, reason: 'Esta clave ya fue revocada o venció. Solicita un acceso nuevo en nuestro chat.' };
+    }
+
+    if (cfg.mode === 'strict_whitelist') {
+      if (!allowed.includes(code)) {
+        return { ok: false, reason: 'Clave no autorizada. Verifica el código o solicita acceso en nuestro chat.' };
+      }
+      return { ok: true, code };
+    }
+
+    const matchesOfficial = SUPERAPP_CODE_REGEX.test(code) || allowed.includes(code);
+    if (!matchesOfficial) {
+      return { ok: false, reason: 'Formato de clave inválido. Usa el código enviado por nosotros (ej. ENC-021824).' };
+    }
+    return { ok: true, code };
+  }
+
+  function lockStore(reason) {
+    state.activeAccessCode = '';
+    try { sessionStorage.removeItem('cvs_access_code'); } catch (_e) {}
+    $('storeApp').classList.add('hidden');
+    $('accessGate').classList.remove('hidden');
+    document.body.classList.add('no-scroll');
+    closeCart();
+    closeProductModal();
+    if (reason) {
+      const errEl = $('accessError');
+      errEl.textContent = reason;
+      errEl.classList.remove('hidden');
     }
   }
 
-  /* ================= AGE GATE ================= */
-  function initAgeGate() {
-    const gate = $('ageGate');
+  function unlockStore(code) {
+    state.activeAccessCode = code;
+    try { sessionStorage.setItem('cvs_access_code', code); } catch (_e) {}
+    const badge = $('activeCodeBadge');
+    if (badge) badge.textContent = 'Clave activa: ' + code;
+    $('accessError').classList.add('hidden');
+    $('accessGate').classList.add('hidden');
+    $('storeApp').classList.remove('hidden');
+    document.body.classList.remove('no-scroll');
+  }
+
+  let revocationTimer = null;
+  function startLiveRevocationWatch() {
+    clearInterval(revocationTimer);
+    revocationTimer = setInterval(async () => {
+      if (!state.activeAccessCode) return;
+      const check = await verifyAccessCodeLive(state.activeAccessCode);
+      if (!check.ok) {
+        lockStore(check.reason);
+      }
+    }, 60000);
+  }
+
+  /* ================= ACCESS GATE (+18 + CLAVE SUPERAPP) ================= */
+  function initAccessGate() {
+    const inp = $('accessCodeInput');
+    const chk = $('chkAge18');
+    const errEl = $('accessError');
+    const btn = $('btnAccessEnter');
+
+    // Soportar enlace directo ?k=ENC-021824
     try {
-      if (sessionStorage.getItem('cvs_age_verified') === '1') {
-        gate.classList.add('hidden');
-        return;
+      const params = new URLSearchParams(window.location.search);
+      const qCode = (params.get('k') || params.get('code') || '').trim().toUpperCase();
+      if (qCode && inp) inp.value = qCode;
+    } catch (_e) {}
+
+    // Verificar sesión previa contra lista en vivo
+    try {
+      const saved = sessionStorage.getItem('cvs_access_code');
+      if (saved) {
+        if (inp) inp.value = saved;
+        if (chk) chk.checked = true;
+        verifyAccessCodeLive(saved).then((res) => {
+          if (res.ok) {
+            unlockStore(res.code);
+            startLiveRevocationWatch();
+          } else {
+            lockStore(res.reason);
+          }
+        });
       }
     } catch (_e) {}
-    document.body.classList.add('no-scroll');
 
-    $('btnAgeYes').addEventListener('click', () => {
-      try {
-        sessionStorage.setItem('cvs_age_verified', '1');
-      } catch (_e) {}
-      gate.classList.add('hidden');
-      document.body.classList.remove('no-scroll');
-      showToast('Bienvenido a Caracas Vap Shop');
-    });
-
-    $('btnAgeNo').addEventListener('click', () => {
-      $('ageMainActions').classList.add('hidden');
-      $('ageBlockedBox').classList.remove('hidden');
+    $('accessForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.classList.add('hidden');
+      const code = (inp ? inp.value : '').trim().toUpperCase();
+      if (!code) {
+        errEl.textContent = 'Escribe tu clave de acceso para continuar.';
+        errEl.classList.remove('hidden');
+        inp && inp.focus();
+        return;
+      }
+      if (!chk || !chk.checked) {
+        errEl.textContent = 'Debes confirmar que eres mayor de 18 años para acceder.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Verificando clave...';
+      const res = await verifyAccessCodeLive(code);
+      btn.disabled = false;
+      btn.textContent = 'Entrar al Catálogo';
+      if (!res.ok) {
+        errEl.textContent = res.reason;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      unlockStore(res.code);
+      startLiveRevocationWatch();
+      showToast('Acceso confirmado · Bienvenido a Caracas Vap Shop');
     });
   }
 
@@ -525,7 +652,8 @@
 
     let subtotal = 0;
     const lines = [
-      'PEDIDO CONFIRMADO ' + orderRef + ' — CARACAS VAP SHOP',
+      'PEDIDO ' + orderRef + ' — CARACAS VAP SHOP',
+      'Clave cliente: ' + (state.activeAccessCode || 'N/A'),
       '------------------------------------'
     ];
     state.cart.forEach((it, idx) => {
@@ -538,12 +666,12 @@
     });
     lines.push('------------------------------------');
     lines.push('Subtotal productos: ' + fmtUsd(subtotal) + ' (Ref.: ' + fmtBs(subtotal) + ' a tasa ' + state.tasaUsdt + ' Bs)');
-    lines.push('Alias / Cliente: ' + alias);
+    lines.push('Cliente / Alias: ' + alias);
     lines.push('Contacto: ' + channel + ' · ' + contact);
     lines.push('Entrega: ' + mode + ' (' + zone + ')');
-    lines.push('Método de pago (100% prepago): ' + payLabel);
+    lines.push('Pago: ' + payLabel);
     if (notes) lines.push('Notas: ' + notes);
-    lines.push('Pedido confirmado en web. Envío comprobante de pago para validar y despachar.');
+    lines.push('Listo para enviar capture del pago y coordinar el despacho.');
     return { text: lines.join('\n'), subtotal, payCode, payLabel };
   }
 
@@ -551,7 +679,7 @@
     e.preventDefault();
     if (!state.cart.length) return;
     if (!$('chkCommitPurchase').checked) {
-      showToast('Debes confirmar la advertencia de compra real antes de ver los datos de pago');
+      showToast('Debes confirmar el aviso antes de ver los datos de pago');
       return;
     }
 
@@ -559,59 +687,34 @@
     const alias = $('customerAlias').value.trim();
     const contact = $('contactValue').value.trim();
     if (!zone) { $('deliveryZone').focus(); showToast('Indica tu zona en Caracas o agencia MRW/Zoom'); return; }
-    if (!alias) { $('customerAlias').focus(); showToast('Indica un nombre o alias para tu pedido'); return; }
-    if (!contact) { $('contactValue').focus(); showToast('Indica tu WhatsApp o Telegram para contactarte'); return; }
+    if (!alias) { $('customerAlias').focus(); showToast('Indica tu nombre o alias'); return; }
+    if (!contact) { $('contactValue').focus(); showToast('Indica tu WhatsApp o Telegram'); return; }
 
     const btn = $('btnSubmitOrder');
     btn.disabled = true;
-    btn.textContent = 'Confirmando pedido...';
+    btn.textContent = 'Verificando acceso...';
+
+    // Re-verificación en tiempo real antes de mostrar los datos de pago
+    const liveCheck = await verifyAccessCodeLive(state.activeAccessCode);
+    if (!liveCheck.ok) {
+      btn.textContent = 'Confirmar Pedido y Ver Datos de Pago';
+      updateSubmitEnabled();
+      lockStore(liveCheck.reason);
+      return;
+    }
 
     const orderRef = generateOrderCode();
-    const { text, subtotal, payCode, payLabel } = buildOrderSummaryText(orderRef);
-
-    let savedPrivately = false;
-    try {
-      if (!state.bpState && typeof window.bp !== 'undefined' && typeof window.bp.state === 'function') {
-        state.bpState = await window.bp.state();
-      }
-      if (state.bpState) {
-        const col = state.bpState.col('pedidos');
-        await col.add({
-          ref: orderRef,
-          fecha: new Date().toISOString(),
-          alias,
-          canal: $('contactChannel').value,
-          contacto: contact,
-          entrega: $('deliveryMode').value,
-          zona: zone,
-          pago: payLabel,
-          notas: $('customerNotes').value.trim(),
-          subtotalUsd: subtotal,
-          tasaRefBs: state.tasaUsdt,
-          items: state.cart.map((it) => ({
-            nombre: it.nombre,
-            variante: it.variante,
-            precioUnit: it.precioUnit,
-            cantidad: it.cantidad
-          }))
-        });
-        savedPrivately = true;
-      }
-    } catch (_err) {
-      savedPrivately = false;
-    }
+    const { text, subtotal, payCode } = buildOrderSummaryText(orderRef);
 
     renderRevealedPayment(payCode, subtotal);
     $('orderRefBadge').textContent = 'Pedido ' + orderRef;
-    $('orderSaveStatus').textContent = savedPrivately
-      ? '✓ Pedido guardado en privado. Datos oficiales de pago habilitados abajo exclusivamente para esta orden.'
-      : '✓ Pedido confirmado. Datos oficiales de pago habilitados abajo exclusivamente para esta orden.';
+    $('orderSaveStatus').textContent = '✓ Pedido confirmado. Usa los datos de abajo para realizar tu pago y envíanos el capture por el chat.';
     $('orderSummaryText').value = text;
     $('orderSummaryBox').classList.remove('hidden');
 
     btn.textContent = 'Confirmar Pedido y Ver Datos de Pago';
     updateSubmitEnabled();
-    showToast('Pedido ' + orderRef + ' confirmado · Datos de pago habilitados');
+    showToast('Pedido ' + orderRef + ' confirmado');
   }
 
   /* ================= EVENTS ================= */
@@ -859,8 +962,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    initAgeGate();
-    initBrewPageState();
+    initAccessGate();
     renderHeroShowcase();
     renderQuizResults();
     renderCatalog();
