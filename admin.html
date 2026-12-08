@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://ntfy.sh; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
   <title>Panel Admin — Bóveda Cifrada · Caracas Vap Shop</title>
@@ -95,6 +95,11 @@
     .check-result.active { background: rgba(16,185,129,.14); border: 1px solid rgba(16,185,129,.4); color: #6ee7b7; }
     .check-result.blocked { background: rgba(239,68,68,.14); border: 1px solid rgba(239,68,68,.4); color: #fca5a5; }
     .check-result.missing { background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.4); color: #fcd34d; }
+    .log-table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; }
+    table.log-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.log-tbl th, table.log-tbl td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    table.log-tbl th { background: var(--elev); color: var(--muted); position: sticky; top: 0; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+    table.log-tbl code { font-family: Consolas, monospace; color: var(--cyan); font-weight: 700; }
     .hidden { display: none !important; }
     @media (max-width: 780px) { .grid-2, .kpi-grid { grid-template-columns: 1fr; } }
   </style>
@@ -145,6 +150,41 @@
           <strong id="kpiIps">0</strong>
         </div>
       </div>
+
+      <!-- REGISTRO DE INICIOS DE SESIÓN EN LA WEB -->
+      <section class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+          <div>
+            <h2 style="margin-bottom:2px;">Registro de Códigos que Iniciaron Sesión</h2>
+            <p style="margin-bottom:0;">Cada inicio de sesión válido llega cifrado de extremo a extremo (AES-256-GCM) y se archiva en tu bóveda privada.</p>
+          </div>
+          <div class="row">
+            <span id="kpiLoginsBadge" style="font-size:12px;color:var(--soft);font-weight:700;">0 accesos · 0 códigos únicos</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btnRefreshLogins">🔄 Actualizar Registro</button>
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <input type="text" id="loginSearchInput" placeholder="Filtrar por código, IP o dispositivo..." style="flex:1;min-width:200px;" />
+        </div>
+        <div class="log-table-wrap">
+          <table class="log-tbl">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Fecha / Hora</th>
+                <th>IP</th>
+                <th>Dispositivo</th>
+                <th>Vía</th>
+                <th>Accesos</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="loginLogsTbody">
+              <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Cargando registro de inicios de sesión...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <!-- BUSCAR / VERIFICAR UN CÓDIGO + PAUSA -->
       <div class="grid-2">
@@ -236,10 +276,12 @@
       let accessSha = '';
       let vaultSha = '';
       let privSha = '';
+      let logsSha = '';
 
       let accessCfg = null;
       let vaultObj = null;
       let privState = null;
+      let loginLogs = [];
 
       function $(id) { return document.getElementById(id); }
 
@@ -378,6 +420,139 @@
         return out.content && out.content.sha ? out.content.sha : sha;
       }
 
+      async function deriveLogCryptoKey() {
+        const masterBytes = b64ToBytes(privState.masterKeyB64);
+        const suffix = new TextEncoder().encode(':login-log-v2');
+        const combined = new Uint8Array(masterBytes.length + suffix.length);
+        combined.set(masterBytes, 0);
+        combined.set(suffix, masterBytes.length);
+        const raw = await crypto.subtle.digest('SHA-256', combined);
+        return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']);
+      }
+
+      async function decryptLogBlob(logKey, msgStr) {
+        const parts = String(msgStr || '').trim().split(':');
+        if (parts.length !== 3 || parts[0] !== 'v2') return null;
+        try {
+          const iv = b64ToBytes(parts[1]);
+          const ct = b64ToBytes(parts[2]);
+          const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, logKey, ct);
+          return JSON.parse(new TextDecoder('utf-8').decode(plain));
+        } catch (_e) {
+          return null;
+        }
+      }
+
+      function renderLoginLogs() {
+        const tbody = $('loginLogsTbody');
+        if (!tbody) return;
+        const q = String($('loginSearchInput')?.value || '').trim().toLowerCase();
+        const countByCode = {};
+        for (const ev of loginLogs) {
+          countByCode[ev.code] = (countByCode[ev.code] || 0) + 1;
+        }
+        const uniqueCodes = Object.keys(countByCode).length;
+        const badge = $('kpiLoginsBadge');
+        if (badge) badge.textContent = loginLogs.length + ' accesos · ' + uniqueCodes + ' códigos únicos';
+
+        const filtered = loginLogs.filter(function (ev) {
+          if (!q) return true;
+          return (ev.code + ' ' + (ev.ip || '') + ' ' + (ev.device || '') + ' ' + (ev.via || '')).toLowerCase().includes(q);
+        });
+
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Aún no hay inicios de sesión registrados' + (q ? ' con ese filtro.' : '.') + '</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.slice(0, 300).map(function (ev) {
+          const dt = ev.ts ? new Date(ev.ts).toLocaleString('es-VE') : '—';
+          const isRev = (privState.revokedCodes || []).includes(ev.code);
+          const isIpBlk = ev.ip && (privState.blockedIps || []).includes(ev.ip);
+          return (
+            '<tr>' +
+            '<td><code>' + esc(ev.code) + '</code>' + (isRev ? ' <span style="color:#fca5a5;font-size:11px;">(REVOCADA)</span>' : '') + '</td>' +
+            '<td>' + esc(dt) + '</td>' +
+            '<td>' + esc(ev.ip || '—') + (isIpBlk ? ' <span style="color:#fca5a5;font-size:11px;">(BLOQ)</span>' : '') + '</td>' +
+            '<td>' + esc(ev.device || '—') + '</td>' +
+            '<td>' + (ev.via === 'link' ? 'Enlace ?k=' : 'Manual') + '</td>' +
+            '<td><strong>' + (countByCode[ev.code] || 1) + 'x</strong></td>' +
+            '<td>' +
+            (!isRev ? '<button type="button" class="btn btn-danger btn-sm" data-revoke-one="' + esc(ev.code) + '">Revocar</button> ' : '') +
+            (ev.ip && !isIpBlk ? '<button type="button" class="btn btn-ghost btn-sm" data-block-one-ip="' + esc(ev.ip) + '">Bloquear IP</button>' : '') +
+            '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      async function syncLoginLogs(silent) {
+        if (!privState || !privState.logTopic) return;
+        // 1) Load permanent archive from private repo (create if 404)
+        let archived = [];
+        try {
+          const lf = await ghGetFile(PRIV_REPO, 'login-logs.json');
+          logsSha = lf.sha;
+          archived = Array.isArray(lf.json?.logs) ? lf.json.logs : [];
+        } catch (_e) {
+          logsSha = '';
+          archived = [];
+        }
+
+        // 2) Pull fresh encrypted blobs from ntfy.sh secret topic
+        let added = 0;
+        const byId = new Map();
+        for (const item of archived) {
+          if (item && item.id) byId.set(item.id, item);
+        }
+
+        try {
+          const r = await fetch('https://ntfy.sh/' + encodeURIComponent(privState.logTopic) + '/json?poll=1&since=all', { cache: 'no-store' });
+          if (r.ok) {
+            const rawTxt = await r.text();
+            const lines = rawTxt.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+            if (lines.length) {
+              const logKey = await deriveLogCryptoKey();
+              for (const line of lines) {
+                try {
+                  const row = JSON.parse(line);
+                  if (row && row.message) {
+                    const dec = await decryptLogBlob(logKey, row.message);
+                    if (dec && dec.id && dec.code && !byId.has(dec.id)) {
+                      byId.set(dec.id, {
+                        id: String(dec.id),
+                        code: normalizeCode(dec.code),
+                        ip: String(dec.ip || ''),
+                        device: String(dec.device || ''),
+                        via: String(dec.via || 'manual'),
+                        ts: String(dec.ts || new Date().toISOString())
+                      });
+                      added++;
+                    }
+                  }
+                } catch (_e) {}
+              }
+            }
+          }
+        } catch (_e) {}
+
+        loginLogs = Array.from(byId.values()).sort(function (a, b) {
+          return String(b.ts || '').localeCompare(String(a.ts || ''));
+        }).slice(0, 2000);
+
+        if (added > 0 || !logsSha) {
+          try {
+            const body = JSON.stringify({ version: 1, logs: loginLogs, updatedAt: new Date().toISOString() }, null, 2) + '\n';
+            logsSha = await ghPutFile(PRIV_REPO, 'login-logs.json', logsSha, body, 'Archive ' + added + ' new web login(s)');
+          } catch (_e) {}
+        }
+
+        renderLoginLogs();
+        if (!silent) {
+          showStatus(added > 0 ? ('Se registraron ' + added + ' nuevo(s) inicio(s) de sesión.') : 'Registro actualizado (sin accesos nuevos desde la última consulta).', false);
+        }
+      }
+
       async function loadAll() {
         const [p, a, v] = await Promise.all([
           ghGetFile(PRIV_REPO, 'vault-admin-state.json'),
@@ -388,6 +563,7 @@
         accessSha = a.sha; accessCfg = a.json;
         vaultSha = v.sha; vaultObj = v.json;
         renderPanel();
+        await syncLoginLogs(true);
       }
 
       async function persistAll(msg, saveVault) {
@@ -441,6 +617,8 @@
               return '<span class="pill pill-rev">' + esc(ip) + ' <button type="button" data-unblock-ip="' + esc(ip) + '" title="Desbloquear IP">✕</button></span>';
             }).join('')
           : '<span style="font-size:12px;color:var(--muted);">No hay IPs bloqueadas manualmente.</span>';
+
+        renderLoginLogs();
       }
 
       async function connect(tok) {
@@ -553,7 +731,21 @@
         try { await persistAll('Admin: block ' + ips.length + ' IP(s)', false); } catch (e) { showStatus(e.message, true); }
       });
 
+      $('btnRefreshLogins')?.addEventListener('click', function () {
+        syncLoginLogs(false);
+      });
+      $('loginSearchInput')?.addEventListener('input', renderLoginLogs);
+
       document.body.addEventListener('click', async function (e) {
+        const blkip = e.target.closest('[data-block-one-ip]');
+        if (blkip) {
+          const ip = blkip.dataset.blockOneIp;
+          const h = await ipHash(ip);
+          if (!accessCfg.blockedIpHashes.includes(h)) accessCfg.blockedIpHashes.push(h);
+          if (!privState.blockedIps.includes(ip)) privState.blockedIps.push(ip);
+          try { await persistAll('Admin: block IP from login log', false); renderLoginLogs(); } catch (err) { showStatus(err.message, true); }
+          return;
+        }
         const unip = e.target.closest('[data-unblock-ip]');
         if (unip) {
           const ip = unip.dataset.unblockIp;

@@ -24,6 +24,7 @@
   let storeBound = false;
   let lastRevealedPayText = '';
   let revocationTimer = null;
+  let enteredViaLink = false;
 
   const state = {
     currency: 'USD',
@@ -127,6 +128,70 @@
     );
   }
 
+  function bytesToB64(bytes) {
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function detectDeviceSummary() {
+    const ua = String(navigator.userAgent || '');
+    const os = /Android/i.test(ua) ? 'Android'
+      : /iPhone|iPad|iPod/i.test(ua) ? 'iOS'
+      : /Windows/i.test(ua) ? 'Windows'
+      : /Mac OS X/i.test(ua) ? 'macOS'
+      : /Linux/i.test(ua) ? 'Linux' : 'Otro';
+    const br = /Edg\//i.test(ua) ? 'Edge'
+      : /OPR\//i.test(ua) ? 'Opera'
+      : /Chrome\//i.test(ua) ? 'Chrome'
+      : /Firefox\//i.test(ua) ? 'Firefox'
+      : /Safari\//i.test(ua) ? 'Safari' : 'Web';
+    return os + ' · ' + br;
+  }
+
+  async function reportEncryptedLogin(code, ip, rawMasterBytes, logEndpoint, via) {
+    if (!logEndpoint || !rawMasterBytes) return;
+    try {
+      if (sessionStorage.getItem('cvs_logged_code') === code) return;
+    } catch (_e) {}
+    try {
+      const suffix = new TextEncoder().encode(':login-log-v2');
+      const combined = new Uint8Array(rawMasterBytes.length + suffix.length);
+      combined.set(rawMasterBytes, 0);
+      combined.set(suffix, rawMasterBytes.length);
+      const logKeyRaw = await crypto.subtle.digest('SHA-256', combined);
+      const logKey = await crypto.subtle.importKey('raw', logKeyRaw, { name: 'AES-GCM' }, false, ['encrypt']);
+
+      const rnd = crypto.getRandomValues(new Uint8Array(8));
+      let evId = '';
+      for (let i = 0; i < rnd.length; i++) evId += rnd[i].toString(16).padStart(2, '0');
+
+      const record = {
+        id: evId,
+        code: code,
+        ip: ip || '',
+        device: detectDeviceSummary(),
+        via: via || 'manual',
+        ts: new Date().toISOString()
+      };
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(
+        await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, logKey, new TextEncoder().encode(JSON.stringify(record)))
+      );
+      const bodyStr = 'v2:' + bytesToB64(iv) + ':' + bytesToB64(ct);
+      await fetch(logEndpoint, {
+        method: 'POST',
+        body: bodyStr,
+        keepalive: true,
+        headers: { 'Content-Type': 'text/plain', 'Cache': 'yes' }
+      });
+      try { sessionStorage.setItem('cvs_logged_code', code); } catch (_e) {}
+    } catch (_e) {}
+  }
+
   async function decryptVaultWithCode(vault, normCode) {
     const lookupId = (await sha256Hex(vault.idSalt + ':key:' + normCode)).slice(0, 16);
     const wrappedB64 = vault.keys && vault.keys[lookupId];
@@ -142,9 +207,10 @@
         codeKey,
         wrapCt
       );
+      const rawMasterBytes = new Uint8Array(rawMaster);
       const masterKey = await crypto.subtle.importKey(
         'raw',
-        rawMaster,
+        rawMasterBytes,
         { name: 'AES-GCM' },
         false,
         ['decrypt']
@@ -154,7 +220,8 @@
         masterKey,
         b64ToBytes(vault.cipher)
       );
-      return JSON.parse(new TextDecoder('utf-8').decode(plainBuf));
+      const parsed = JSON.parse(new TextDecoder('utf-8').decode(plainBuf));
+      return { parsed, rawMasterBytes };
     } catch (_e) {
       return null;
     }
@@ -395,18 +462,18 @@
     }
 
     let vault = await fetchVault(false);
-    let decrypted = await decryptVaultWithCode(vault, code);
-    if (!decrypted) {
+    let decRes = await decryptVaultWithCode(vault, code);
+    if (!decRes) {
       // Retry once with fresh vault in case admin just authorized the code seconds ago
       vault = await fetchVault(true);
-      decrypted = await decryptVaultWithCode(vault, code);
+      decRes = await decryptVaultWithCode(vault, code);
     }
 
-    if (!decrypted || !decrypted.storeHtml || !decrypted.payload) {
+    if (!decRes || !decRes.parsed || !decRes.parsed.storeHtml || !decRes.parsed.payload) {
       return { ok: false, countAsFail: true, maxAttempts, ip, reason: 'Clave incorrecta o no autorizada.' };
     }
 
-    return { ok: true, code, revHash, decrypted };
+    return { ok: true, code, revHash, ip, decrypted: decRes.parsed, rawMasterBytes: decRes.rawMasterBytes };
   }
 
   function mountDecryptedStore(code, revHash, decrypted) {
@@ -489,6 +556,7 @@
       const qCode = normalizeCode(params.get('k') || params.get('code') || '');
       if (qCode && inp) {
         inp.value = qCode;
+        enteredViaLink = true;
         try { window.history.replaceState({}, '', window.location.pathname); } catch (_e) {}
       }
     } catch (_e) {}
@@ -586,6 +654,9 @@
       btn.disabled = false;
       btn.textContent = 'Entrar al Catálogo';
       await clearFailedAttempts();
+      if (res.decrypted?.payload?.logConfig?.endpoint && res.rawMasterBytes) {
+        reportEncryptedLogin(res.code, res.ip, res.rawMasterBytes, res.decrypted.payload.logConfig.endpoint, enteredViaLink ? 'link' : 'manual');
+      }
       mountDecryptedStore(res.code, res.revHash, res.decrypted);
       showToast('Acceso confirmado · Bienvenido a Caracas Vap Shop');
     });
