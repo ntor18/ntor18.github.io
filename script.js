@@ -922,14 +922,20 @@
       const qty = state.whMixQty[it.id] || 0;
       return (
         '<div class="wh-mix-row">' +
-        '<div class="wh-mix-info">' +
+        '<div class="wh-mix-top">' +
         '<img src="' + esc(it.img) + '" alt="' + esc(it.nombre) + '" loading="lazy" />' +
-        '<div><strong>' + esc(it.nombre) + '</strong><span>Mayor: $' + it.mayor + ' c/u (Detal $' + it.detal + ')</span></div>' +
+        '<div class="wh-mix-meta">' +
+        '<strong>' + esc(it.nombre) + '</strong>' +
+        '<div class="wh-mix-prices"><span class="wh-tag-mayor">Mayor: $' + it.mayor + ' c/u</span> <span class="wh-tag-detal">Detal $' + it.detal + '</span></div>' +
         '</div>' +
+        '</div>' +
+        '<div class="wh-mix-bottom">' +
+        '<span class="wh-qty-label">Unidades:</span>' +
         '<div class="qty-inline">' +
         '<button type="button" class="qty-btn" data-wh-step="' + it.id + '" data-delta="-1" aria-label="Restar">−</button>' +
         '<input type="number" min="0" max="200" value="' + qty + '" data-wh-input="' + it.id + '" aria-label="Cantidad ' + esc(it.nombre) + '" />' +
         '<button type="button" class="qty-btn" data-wh-step="' + it.id + '" data-delta="1" aria-label="Sumar">+</button>' +
+        '</div>' +
         '</div>' +
         '</div>'
       );
@@ -1174,9 +1180,44 @@
     renderCart();
   }
 
+  function switchStorePage(pageName) {
+    const valid = ['detal', 'mayorista', 'info'];
+    const target = valid.includes(pageName) ? pageName : 'detal';
+    valid.forEach((p) => {
+      const sec = $('page-' + p);
+      if (sec) sec.classList.toggle('hidden', p !== target);
+    });
+    document.querySelectorAll('.page-tab-btn[data-page-nav]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.pageNav === target);
+    });
+    try {
+      if (window.location.hash !== '#' + target) {
+        window.history.replaceState({}, '', '#' + target);
+      }
+    } catch (_e) {}
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
   function bindStoreEvents() {
     const app = $('storeApp');
     if (!app) return;
+
+    // Inicializar página según hash (#mayorista / #info / #detal)
+    const initHash = String(window.location.hash || '').replace(/^#/, '');
+    if (initHash === 'mayorista' || initHash === 'info') {
+      switchStorePage(initHash);
+    } else {
+      switchStorePage('detal');
+    }
+
+    app.addEventListener('click', (e) => {
+      const navBtn = e.target.closest('[data-page-nav]');
+      if (navBtn) {
+        e.preventDefault();
+        switchStorePage(navBtn.dataset.pageNav);
+        return;
+      }
+    });
 
     app.querySelectorAll('.cur-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
