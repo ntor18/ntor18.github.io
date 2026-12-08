@@ -1421,7 +1421,7 @@
 
     app.querySelectorAll('[data-cali-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const val = parseInt(btn.dataset.caliPreset, 10) || 10;
+        const val = parseInt(btn.dataset.caliPreset, 10) || 9;
         if ($('caliMidQty')) $('caliMidQty').value = val;
         app.querySelectorAll('[data-cali-preset]').forEach((b) => b.classList.toggle('active', b === btn));
         updateWholesaleTotals();
@@ -1442,7 +1442,7 @@
       addToCart({
         key: 'wh_cali_mid_' + qty,
         nombre: '[MAYOR] Cali UL20000 (' + qty + ' uds)',
-        variante: qty === 10 ? 'Caja 10-Pack surtida ($31 c/u)' : 'Sabores surtidos ($31 c/u)',
+        variante: qty === 9 ? 'Caja completa 9 uds surtidas ($31 c/u)' : 'Sabores surtidos ($31 c/u)',
         precioUnit: 31,
         cantidad: qty,
         img: 'img/wh_cali_box1.jpg'
