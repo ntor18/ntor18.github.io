@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
-  <title>Panel Admin — Control de Accesos · Caracas Vap Shop</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+  <title>Panel Admin — Bóveda Cifrada · Caracas Vap Shop</title>
   <style>
     :root {
       --bg: #07090f;
@@ -28,7 +30,7 @@
       line-height: 1.5;
       padding: 20px;
     }
-    .wrap { max-width: 920px; margin: 0 auto; }
+    .wrap { max-width: 980px; margin: 0 auto; }
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
       flex-wrap: wrap; gap: 12px; margin-bottom: 22px;
@@ -43,12 +45,12 @@
     .card h2 { font-size: 16px; margin-bottom: 6px; color: var(--cyan); }
     .card p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
     label { display: block; font-size: 12.5px; font-weight: 700; color: var(--soft); margin-bottom: 6px; }
-    input[type="password"], input[type="text"], select, textarea {
+    input[type="password"], input[type="text"], input[type="number"], select, textarea {
       width: 100%; padding: 11px 12px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--bg);
       color: var(--txt); font-size: 14px; font-family: inherit;
     }
-    textarea { min-height: 92px; font-family: Consolas, monospace; font-size: 13px; }
+    textarea { min-height: 88px; font-family: Consolas, monospace; font-size: 13px; }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -69,11 +71,11 @@
     .status-bar.show { display: block; }
     .status-bar.ok { background: rgba(16,185,129,.15); border: 1px solid rgba(16,185,129,.4); color: #a7f3d0; }
     .status-bar.err { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.4); color: #fecaca; }
-    .pill-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
     .pill {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 6px 10px; border-radius: 999px; font-family: Consolas, monospace;
-      font-size: 12.5px; font-weight: 700;
+      font-size: 12px; font-weight: 700;
     }
     .pill-rev { background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.45); color: #fecaca; }
     .pill-allow { background: rgba(16,185,129,.16); border: 1px solid rgba(16,185,129,.45); color: #a7f3d0; }
@@ -81,20 +83,28 @@
       border: none; background: transparent; color: inherit;
       cursor: pointer; font-weight: 900; font-size: 14px; line-height: 1;
     }
-    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
     .kpi { background: var(--elev); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
     .kpi span { display: block; font-size: 11.5px; color: var(--muted); }
     .kpi strong { font-size: 22px; color: var(--txt); }
+    .check-result {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      font-size: 13px; font-weight: 700; display: none;
+    }
+    .check-result.show { display: block; }
+    .check-result.active { background: rgba(16,185,129,.14); border: 1px solid rgba(16,185,129,.4); color: #6ee7b7; }
+    .check-result.blocked { background: rgba(239,68,68,.14); border: 1px solid rgba(239,68,68,.4); color: #fca5a5; }
+    .check-result.missing { background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.4); color: #fcd34d; }
     .hidden { display: none !important; }
-    @media (max-width: 720px) { .grid-2, .kpi-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 780px) { .grid-2, .kpi-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="topbar">
       <div>
-        <h1>Control de Claves — Caracas Vap Shop</h1>
-        <small>Revoca o autoriza códigos de la SuperApp en tiempo real (efecto inmediato en la web)</small>
+        <h1>Panel Admin — Bóveda Cifrada AES-256-GCM</h1>
+        <small>Control estricto de códigos SuperApp, bloqueo de Spam, revocación criptográfica e IPs en vivo</small>
       </div>
       <div class="row">
         <a href="/" class="btn btn-ghost btn-sm" style="text-decoration:none;">Ver Tienda</a>
@@ -104,12 +114,12 @@
 
     <div id="statusBar" class="status-bar" role="status" aria-live="polite"></div>
 
-    <!-- LOGIN CON TOKEN DE GITHUB (NUNCA SE GUARDA EN EL REPO) -->
+    <!-- LOGIN CON TOKEN DE GITHUB -->
     <section class="card" id="loginCard">
       <h2>Acceso Administrador</h2>
-      <p>Ingresa tu token personal de GitHub (<code>ntor18</code>) para leer y modificar el control de accesos en tiempo real. El token solo se guarda en la sesión de tu navegador.</p>
+      <p>Ingresa tu token personal de GitHub (<code>ntor18</code>, permiso <code>repo</code>) para desbloquear la bóveda privada (<code>cvs-vault-keys</code>) y administrar accesos en vivo. Nunca se guarda en el repositorio público.</p>
       <div style="margin-bottom:12px;">
-        <label for="tokenInput">GitHub Personal Access Token (permiso repo)</label>
+        <label for="tokenInput">GitHub Personal Access Token</label>
         <input type="password" id="tokenInput" placeholder="Pega tu token personal de GitHub" autocomplete="off" />
       </div>
       <button type="button" class="btn btn-primary" id="btnConnect">Conectar Panel Admin</button>
@@ -123,67 +133,73 @@
           <strong id="kpiSiteState">Activo</strong>
         </div>
         <div class="kpi">
-          <span>Claves revocadas</span>
+          <span>Claves activas (bóveda)</span>
+          <strong id="kpiActive">0</strong>
+        </div>
+        <div class="kpi">
+          <span>Spam + Revocadas</span>
           <strong id="kpiRevoked">0</strong>
         </div>
         <div class="kpi">
-          <span>Claves extra autorizadas</span>
-          <strong id="kpiAllowed">0</strong>
+          <span>IPs bloqueadas</span>
+          <strong id="kpiIps">0</strong>
         </div>
       </div>
 
-      <!-- MODO Y PAUSA DE EMERGENCIA -->
-      <section class="card">
-        <h2>Modo de Acceso y Control General</h2>
-        <p>Elige cómo valida la web las claves de tus clientes o pausa el acceso al catálogo al instante.</p>
-        <div class="row" style="margin-bottom:14px;">
-          <div style="flex:1;min-width:240px;">
-            <label for="modeSelect">Modo de validación</label>
-            <select id="modeSelect">
-              <option value="pattern_plus_revoked">Códigos SuperApp (ENC-XXXXXX / legados) + Claves extra — bloqueando revocadas</option>
-              <option value="strict_whitelist">Lista blanca estricta (solo entran las claves agregadas manualmente abajo)</option>
-            </select>
+      <!-- BUSCAR / VERIFICAR UN CÓDIGO + PAUSA -->
+      <div class="grid-2">
+        <section class="card">
+          <h2>Verificar Estado de un Código</h2>
+          <p>Comprueba al instante si un código de la SuperApp está activo en la bóveda, bloqueado por Spam/revocado o aún no sincronizado.</p>
+          <div class="row">
+            <input type="text" id="lookupCodeInput" placeholder="Ej: ENC-123456" style="flex:1;min-width:170px;text-transform:uppercase;" />
+            <button type="button" class="btn btn-primary" id="btnLookupCode">Verificar</button>
           </div>
-          <button type="button" class="btn btn-primary" id="btnSaveMode" style="margin-top:20px;">Guardar Modo</button>
-        </div>
-        <div class="row" style="justify-content:space-between;padding-top:12px;border-top:1px solid var(--border);">
-          <div>
-            <strong style="font-size:14px;">Interruptor de Pausa Total</strong>
-            <div style="font-size:12px;color:var(--muted);">Si lo activas, nadie podrá entrar al catálogo aunque tenga clave válida.</div>
+          <div id="lookupResult" class="check-result"></div>
+        </section>
+
+        <section class="card">
+          <h2>Control General y Seguridad</h2>
+          <p>Modo activo: <strong>Bóveda Cifrada Estricta (AES-256-GCM + PBKDF2)</strong>. Solo los códigos registrados en la bóveda pueden descifrar el catálogo y las cuentas.</p>
+          <div class="row" style="justify-content:space-between;padding-top:8px;">
+            <div>
+              <strong style="font-size:13.5px;">Pausa Total de Emergencia</strong>
+              <div style="font-size:12px;color:var(--muted);">Cierra el acceso incluso a clientes con clave válida.</div>
+            </div>
+            <button type="button" class="btn btn-danger" id="btnTogglePause">Pausar Catálogo</button>
           </div>
-          <button type="button" class="btn btn-danger" id="btnTogglePause">Pausar Acceso al Catálogo</button>
-        </div>
-      </section>
+        </section>
+      </div>
 
       <div class="grid-2">
         <!-- REVOCAR CÓDIGOS -->
         <section class="card">
-          <h2>Revocar Claves (Bloqueo Inmediato)</h2>
-          <p>Pega uno o varios códigos entregados por la SuperApp (uno por línea o separados por coma, ej. <code>ENC-021824</code>). El cliente perderá el acceso al instante.</p>
-          <textarea id="revokeInput" placeholder="ENC-021824&#10;ENC-059727"></textarea>
+          <h2>Revocar / Bloquear Claves (Spam o Abuso)</h2>
+          <p>Pega uno o varios códigos (uno por línea). Se destruye su llave en <code>vault.enc.json</code> y su hash SHA-256 pasa a lista negra al instante.</p>
+          <textarea id="revokeInput" placeholder="ENC-123456&#10;VAPE0001"></textarea>
           <div class="row" style="margin-top:10px;">
-            <button type="button" class="btn btn-danger" id="btnRevoke">Revocar Claves</button>
+            <button type="button" class="btn btn-danger" id="btnRevoke">Revocar y Bloquear</button>
           </div>
           <div id="revokedList" class="pill-list"></div>
         </section>
 
-        <!-- AUTORIZAR CLAVES PERSONALIZADAS / VIP -->
+        <!-- AUTORIZAR CLAVES NUEVAS -->
         <section class="card">
-          <h2>Claves Personalizadas / Enlace Rápido</h2>
-          <p>Agrega claves manuales (ej. <code>VIP-2026</code> o <code>MAYOR-01</code>) y genera enlaces con la clave prellenada para enviar al cliente.</p>
-          <textarea id="allowInput" placeholder="VIP-CARACAS&#10;MAYOR-01"></textarea>
+          <h2>Autorizar Nuevas Claves (SuperApp / VIP)</h2>
+          <p>Agrega códigos nuevos recién creados en la SuperApp o claves VIP. Se cifran con PBKDF2-SHA256 en tu navegador y se agregan a la bóveda en vivo.</p>
+          <textarea id="allowInput" placeholder="ENC-099999&#10;VIP-CARACAS"></textarea>
           <div class="row" style="margin-top:10px;">
-            <button type="button" class="btn btn-ok" id="btnAllow">Autorizar Claves</button>
+            <button type="button" class="btn btn-ok" id="btnAllow">Cifrar y Autorizar</button>
           </div>
           <div id="allowedList" class="pill-list"></div>
         </section>
       </div>
 
-      <!-- BLOQUEO DE IPS + ENLACE DIRECTO -->
       <div class="grid-2">
+        <!-- BLOQUEO DE IPS -->
         <section class="card">
-          <h2>IPs Bloqueadas</h2>
-          <p>Agrega una o varias IPs (una por línea) para impedirles entrar a la web aunque cambien de clave.</p>
+          <h2>IPs Bloqueadas (Hash SHA-256 público)</h2>
+          <p>Las IPs se guardan hasheadas en el sitio público y legibles solo en tu repositorio privado.</p>
           <textarea id="blockIpInput" placeholder="190.200.10.25&#10;186.14.22.90"></textarea>
           <div class="row" style="margin-top:10px;">
             <button type="button" class="btn btn-danger" id="btnBlockIp">Bloquear IPs</button>
@@ -191,11 +207,12 @@
           <div id="blockedIpsList" class="pill-list"></div>
         </section>
 
+        <!-- ENLACE DIRECTO -->
         <section class="card">
           <h2>Generar Enlace Directo con Clave</h2>
-          <p>Pega un código de la SuperApp para copiar un enlace directo que prellena la clave del cliente (si luego lo revocas, el enlace se bloquea al instante).</p>
+          <p>Crea un link con el código prellenado (la web borra el código de la barra de direcciones apenas abre).</p>
           <div class="row" style="margin-top:12px;">
-            <input type="text" id="quickLinkCode" placeholder="Ej: ENC-021824" style="flex:1;min-width:180px;text-transform:uppercase;" />
+            <input type="text" id="quickLinkCode" placeholder="Ej: ENC-123456" style="flex:1;min-width:180px;text-transform:uppercase;" />
             <button type="button" class="btn btn-primary" id="btnCopyQuickLink">Copiar Enlace</button>
           </div>
         </section>
@@ -206,15 +223,47 @@
   <script>
     'use strict';
     (function () {
+      if (window.top !== window.self) {
+        document.documentElement.innerHTML = '';
+        return;
+      }
+
       const OWNER = 'ntor18';
-      const REPO = 'ntor18.github.io';
-      const FILE_PATH = 'access-control.json';
+      const PUB_REPO = 'ntor18.github.io';
+      const PRIV_REPO = 'cvs-vault-keys';
 
       let token = '';
-      let fileSha = '';
-      let cfg = { mode: 'pattern_plus_revoked', sitePaused: false, maxFailedAttempts: 5, revoked: [], allowed: [], blockedIps: [], updatedAt: '' };
+      let accessSha = '';
+      let vaultSha = '';
+      let privSha = '';
+
+      let accessCfg = null;
+      let vaultObj = null;
+      let privState = null;
 
       function $(id) { return document.getElementById(id); }
+
+      function esc(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function normalizeCode(raw) {
+        let c = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+        c = c.replace(/\.+$/, '');
+        if (/^ENC\d{6}$/.test(c)) c = 'ENC-' + c.slice(3);
+        return c;
+      }
+
+      function parseList(raw, isCode) {
+        return Array.from(
+          new Set(
+            String(raw || '')
+              .split(/[\r\n,;]+/)
+              .map(function (s) { return isCode ? normalizeCode(s) : s.trim(); })
+              .filter(Boolean)
+          )
+        );
+      }
 
       function showStatus(msg, isErr) {
         const el = $('statusBar');
@@ -222,62 +271,96 @@
         el.className = 'status-bar show ' + (isErr ? 'err' : 'ok');
       }
 
-      function normalizeCodes(raw) {
-        return Array.from(
-          new Set(
-            String(raw || '')
-              .split(/[\r\n,;]+/)
-              .map(function (s) { return s.trim().toUpperCase(); })
-              .filter(Boolean)
-          )
-        );
-      }
-
-      function b64DecodeUtf8(b64) {
+      function b64ToBytes(b64) {
         const clean = String(b64 || '').replace(/\s+/g, '');
         const bin = atob(clean);
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return new TextDecoder('utf-8').decode(bytes);
+        return bytes;
       }
 
-      function b64EncodeUtf8(str) {
-        const bytes = new TextEncoder().encode(str);
+      function bytesToB64(bytes) {
         let bin = '';
-        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
         return btoa(bin);
       }
 
-      async function loadConfig() {
-        const url = 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + FILE_PATH + '?t=' + Date.now();
-        const res = await fetch(url, {
-          headers: {
-            Authorization: 'Bearer ' + token,
-            Accept: 'application/vnd.github+json'
-          }
-        });
-        if (!res.ok) {
-          throw new Error('No se pudo conectar (HTTP ' + res.status + '). Verifica tu token.');
-        }
-        const data = await res.json();
-        fileSha = data.sha;
-        const parsed = JSON.parse(b64DecodeUtf8(data.content));
-        cfg = {
-          mode: parsed.mode || 'pattern_plus_revoked',
-          sitePaused: Boolean(parsed.sitePaused),
-          maxFailedAttempts: Number(parsed.maxFailedAttempts) || 5,
-          revoked: Array.isArray(parsed.revoked) ? parsed.revoked.map(function (x) { return String(x).toUpperCase(); }) : [],
-          allowed: Array.isArray(parsed.allowed) ? parsed.allowed.map(function (x) { return String(x).toUpperCase(); }) : [],
-          blockedIps: Array.isArray(parsed.blockedIps) ? parsed.blockedIps.map(function (x) { return String(x).trim(); }).filter(Boolean) : [],
-          updatedAt: parsed.updatedAt || ''
-        };
-        renderPanel();
+      function b64DecodeUtf8(b64) {
+        return new TextDecoder('utf-8').decode(b64ToBytes(b64));
       }
 
-      async function saveConfig(commitMsg) {
-        cfg.updatedAt = new Date().toISOString();
-        const bodyJson = JSON.stringify(cfg, null, 2) + '\n';
-        const url = 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + FILE_PATH;
+      function b64EncodeUtf8(str) {
+        return bytesToB64(new TextEncoder().encode(str));
+      }
+
+      async function sha256Hex(str) {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str || '')));
+        const arr = new Uint8Array(digest);
+        let hex = '';
+        for (let i = 0; i < arr.length; i++) hex += arr[i].toString(16).padStart(2, '0');
+        return hex;
+      }
+
+      async function codeLookupId(normCode) {
+        return (await sha256Hex(privState.idSalt + ':key:' + normCode)).slice(0, 16);
+      }
+
+      async function codeRevHash(normCode) {
+        return sha256Hex(privState.idSalt + ':rev:' + normCode);
+      }
+
+      async function ipHash(ip) {
+        return sha256Hex(privState.idSalt + ':ip:' + String(ip || '').trim());
+      }
+
+      async function wrapMasterKeyBrowser(normCode) {
+        const masterBytes = b64ToBytes(privState.masterKeyB64);
+        const saltBytes = b64ToBytes(privState.kdfSalt);
+        const iter = Number(privState.iter) || 25000;
+        const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(normCode), 'PBKDF2', false, ['deriveKey']);
+        const aesKey = await crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: saltBytes, iterations: iter, hash: 'SHA-256' },
+          baseKey,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['encrypt']
+        );
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, aesKey, masterBytes));
+        const out = new Uint8Array(iv.length + ct.length);
+        out.set(iv, 0);
+        out.set(ct, iv.length);
+        return bytesToB64(out);
+      }
+
+      async function ghGetFile(repo, filePath) {
+        const url = 'https://api.github.com/repos/' + OWNER + '/' + repo + '/contents/' + filePath + '?t=' + Date.now();
+        const res = await fetch(url, {
+          headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }
+        });
+        if (!res.ok) throw new Error('Error leyendo ' + repo + '/' + filePath + ' (HTTP ' + res.status + ')');
+        const data = await res.json();
+        let text = '';
+        if (data.content) {
+          text = b64DecodeUtf8(data.content);
+        } else if (data.git_url) {
+          const blobRes = await fetch(data.git_url, {
+            headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }
+          });
+          if (!blobRes.ok) throw new Error('Error leyendo blob ' + filePath);
+          const blob = await blobRes.json();
+          text = b64DecodeUtf8(blob.content);
+        }
+        return { sha: data.sha, json: JSON.parse(text) };
+      }
+
+      async function ghPutFile(repo, filePath, sha, contentStr, message) {
+        const url = 'https://api.github.com/repos/' + OWNER + '/' + repo + '/contents/' + filePath;
+        const body = { message: message, content: b64EncodeUtf8(contentStr) };
+        if (sha) body.sha = sha;
         const res = await fetch(url, {
           method: 'PUT',
           headers: {
@@ -285,69 +368,98 @@
             Accept: 'application/vnd.github+json',
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({
-            message: commitMsg || 'Update access-control.json',
-            content: b64EncodeUtf8(bodyJson),
-            sha: fileSha
-          })
+          body: JSON.stringify(body)
         });
         if (!res.ok) {
-          const txt = await res.text();
-          throw new Error('Error guardando cambios (HTTP ' + res.status + '): ' + txt.slice(0, 180));
+          const t = await res.text();
+          throw new Error('Error guardando ' + filePath + ' (HTTP ' + res.status + '): ' + t.slice(0, 160));
         }
         const out = await res.json();
-        fileSha = out.content && out.content.sha ? out.content.sha : fileSha;
+        return out.content && out.content.sha ? out.content.sha : sha;
+      }
+
+      async function loadAll() {
+        const [p, a, v] = await Promise.all([
+          ghGetFile(PRIV_REPO, 'vault-admin-state.json'),
+          ghGetFile(PUB_REPO, 'access-control.json'),
+          ghGetFile(PUB_REPO, 'vault.enc.json')
+        ]);
+        privSha = p.sha; privState = p.json;
+        accessSha = a.sha; accessCfg = a.json;
+        vaultSha = v.sha; vaultObj = v.json;
         renderPanel();
-        showStatus('Cambios aplicados en vivo (' + new Date().toLocaleTimeString() + ').', false);
+      }
+
+      async function persistAll(msg, saveVault) {
+        const now = new Date().toISOString();
+        privState.updatedAt = now;
+        accessCfg.updatedAt = now;
+        accessCfg.stats = {
+          activeCodes: Object.keys(vaultObj.keys || {}).length,
+          blockedSpamAndRevoked: (accessCfg.revokedHashes || []).length,
+          blockedIps: (accessCfg.blockedIpHashes || []).length
+        };
+
+        privSha = await ghPutFile(PRIV_REPO, 'vault-admin-state.json', privSha, JSON.stringify(privState, null, 2) + '\n', msg);
+        accessSha = await ghPutFile(PUB_REPO, 'access-control.json', accessSha, JSON.stringify(accessCfg, null, 2) + '\n', msg);
+        if (saveVault) {
+          vaultObj.updatedAt = now;
+          vaultSha = await ghPutFile(PUB_REPO, 'vault.enc.json', vaultSha, JSON.stringify(vaultObj), msg);
+        }
+        renderPanel();
+        showStatus('Cambios cifrados y publicados en vivo (' + new Date().toLocaleTimeString() + ').', false);
       }
 
       function renderPanel() {
-        $('kpiSiteState').textContent = cfg.sitePaused ? 'PAUSADO' : 'Activo';
-        $('kpiSiteState').style.color = cfg.sitePaused ? '#fca5a5' : '#6ee7b7';
-        $('kpiRevoked').textContent = String(cfg.revoked.length);
-        $('kpiAllowed').textContent = String(cfg.allowed.length);
-        $('modeSelect').value = cfg.mode;
+        $('kpiSiteState').textContent = accessCfg.sitePaused ? 'PAUSADO' : 'Activo';
+        $('kpiSiteState').style.color = accessCfg.sitePaused ? '#fca5a5' : '#6ee7b7';
+        $('kpiActive').textContent = String(Object.keys(vaultObj.keys || {}).length);
+        $('kpiRevoked').textContent = String((privState.revokedCodes || []).length);
+        $('kpiIps').textContent = String((privState.blockedIps || []).length);
 
         const btnP = $('btnTogglePause');
-        btnP.textContent = cfg.sitePaused ? 'Reactivar Acceso al Catálogo' : 'Pausar Acceso al Catálogo';
-        btnP.className = 'btn ' + (cfg.sitePaused ? 'btn-ok' : 'btn-danger');
+        btnP.textContent = accessCfg.sitePaused ? 'Reactivar Catálogo' : 'Pausar Catálogo';
+        btnP.className = 'btn ' + (accessCfg.sitePaused ? 'btn-ok' : 'btn-danger');
 
-        const revEl = $('revokedList');
-        revEl.innerHTML = cfg.revoked.length
-          ? cfg.revoked.map(function (c) {
-              return '<span class="pill pill-rev">' + c + ' <button type="button" data-unrevoke="' + c + '" title="Desbloquear">✕</button></span>';
+        const revCodes = privState.revokedCodes || [];
+        $('revokedList').innerHTML = revCodes.length
+          ? revCodes.map(function (c) {
+              return '<span class="pill pill-rev">' + esc(c) + ' <button type="button" data-unrevoke="' + esc(c) + '" title="Rehabilitar clave">✕</button></span>';
             }).join('')
           : '<span style="font-size:12px;color:var(--muted);">No hay claves revocadas.</span>';
 
-        const alwEl = $('allowedList');
-        alwEl.innerHTML = cfg.allowed.length
-          ? cfg.allowed.map(function (c) {
-              return '<span class="pill pill-allow">' + c + ' <button type="button" data-unallow="' + c + '" title="Quitar">✕</button></span>';
+        const manCodes = privState.manualAllowedCodes || [];
+        $('allowedList').innerHTML = manCodes.length
+          ? manCodes.map(function (c) {
+              return '<span class="pill pill-allow">' + esc(c) + ' <button type="button" data-revoke-one="' + esc(c) + '" title="Revocar">✕</button></span>';
             }).join('')
-          : '<span style="font-size:12px;color:var(--muted);">Sin claves personalizadas agregadas.</span>';
+          : '<span style="font-size:12px;color:var(--muted);">Los ' + Object.keys(vaultObj.keys || {}).length + ' códigos de SuperApp están activos en bóveda. Aquí verás las claves manuales extra.</span>';
 
-        const ipEl = $('blockedIpsList');
-        if (ipEl) {
-          ipEl.innerHTML = cfg.blockedIps.length
-            ? cfg.blockedIps.map(function (ip) {
-                return '<span class="pill pill-rev">' + ip + ' <button type="button" data-unblock-ip="' + ip + '" title="Desbloquear IP">✕</button></span>';
-              }).join('')
-            : '<span style="font-size:12px;color:var(--muted);">No hay IPs bloqueadas manualmente.</span>';
-        }
+        const ips = privState.blockedIps || [];
+        $('blockedIpsList').innerHTML = ips.length
+          ? ips.map(function (ip) {
+              return '<span class="pill pill-rev">' + esc(ip) + ' <button type="button" data-unblock-ip="' + esc(ip) + '" title="Desbloquear IP">✕</button></span>';
+            }).join('')
+          : '<span style="font-size:12px;color:var(--muted);">No hay IPs bloqueadas manualmente.</span>';
       }
 
       async function connect(tok) {
         token = String(tok || '').trim();
         if (!token) return showStatus('Ingresa tu GitHub Personal Access Token.', true);
+        $('btnConnect').disabled = true;
+        $('btnConnect').textContent = 'Conectando bóveda...';
         try {
-          await loadConfig();
+          await loadAll();
           try { sessionStorage.setItem('cvs_admin_gh_tok', token); } catch (_e) {}
           $('loginCard').classList.add('hidden');
           $('adminPanel').classList.remove('hidden');
           $('btnLogout').classList.remove('hidden');
-          showStatus('Conectado al control de accesos en vivo.', false);
+          showStatus('Bóveda privada y control de accesos conectados en vivo.', false);
         } catch (err) {
           showStatus(err.message, true);
+        } finally {
+          $('btnConnect').disabled = false;
+          $('btnConnect').textContent = 'Conectar Panel Admin';
         }
       }
 
@@ -362,75 +474,111 @@
         showStatus('Sesión cerrada.', false);
       });
 
-      $('btnSaveMode').addEventListener('click', async function () {
-        cfg.mode = $('modeSelect').value;
-        try { await saveConfig('Admin: change access mode to ' + cfg.mode); } catch (e) { showStatus(e.message, true); }
+      $('btnLookupCode').addEventListener('click', async function () {
+        const code = normalizeCode($('lookupCodeInput').value);
+        const box = $('lookupResult');
+        if (!code) return;
+        const revH = await codeRevHash(code);
+        const lid = await codeLookupId(code);
+        if ((accessCfg.revokedHashes || []).includes(revH)) {
+          box.textContent = 'BLOQUEADO / SPAM / REVOCADO: ' + code + ' no puede entrar ni descifrar el catálogo.';
+          box.className = 'check-result show blocked';
+        } else if (vaultObj.keys && vaultObj.keys[lid]) {
+          box.textContent = 'ACTIVO EN BÓVEDA: ' + code + ' tiene acceso válido al catálogo.';
+          box.className = 'check-result show active';
+        } else {
+          box.textContent = 'NO REGISTRADO: ' + code + ' no está en la bóveda todavía. Puedes autorizarlo abajo o sincronizar SuperApp.';
+          box.className = 'check-result show missing';
+        }
       });
 
       $('btnTogglePause').addEventListener('click', async function () {
-        cfg.sitePaused = !cfg.sitePaused;
-        try { await saveConfig('Admin: sitePaused=' + cfg.sitePaused); } catch (e) { showStatus(e.message, true); }
+        accessCfg.sitePaused = !accessCfg.sitePaused;
+        try { await persistAll('Admin: sitePaused=' + accessCfg.sitePaused, false); } catch (e) { showStatus(e.message, true); }
       });
 
+      async function revokeCodesList(codes) {
+        if (!codes.length) return;
+        for (const c of codes) {
+          const revH = await codeRevHash(c);
+          const lid = await codeLookupId(c);
+          if (!accessCfg.revokedHashes.includes(revH)) accessCfg.revokedHashes.push(revH);
+          if (vaultObj.keys && vaultObj.keys[lid]) delete vaultObj.keys[lid];
+          if (!privState.revokedCodes.includes(c)) privState.revokedCodes.push(c);
+          privState.manualAllowedCodes = (privState.manualAllowedCodes || []).filter(function (x) { return x !== c; });
+        }
+        await persistAll('Admin: revoke ' + codes.length + ' code(s)', true);
+      }
+
+      async function authorizeCodesList(codes) {
+        if (!codes.length) return;
+        showStatus('Cifrando ' + codes.length + ' clave(s) con PBKDF2-SHA256...', false);
+        for (const c of codes) {
+          const revH = await codeRevHash(c);
+          const lid = await codeLookupId(c);
+          const wrapped = await wrapMasterKeyBrowser(c);
+          vaultObj.keys[lid] = wrapped;
+          accessCfg.revokedHashes = (accessCfg.revokedHashes || []).filter(function (h) { return h !== revH; });
+          privState.revokedCodes = (privState.revokedCodes || []).filter(function (x) { return x !== c; });
+          if (!(privState.manualAllowedCodes || []).includes(c)) {
+            privState.manualAllowedCodes = (privState.manualAllowedCodes || []).concat([c]);
+          }
+        }
+        await persistAll('Admin: authorize ' + codes.length + ' code(s)', true);
+      }
+
       $('btnRevoke').addEventListener('click', async function () {
-        const codes = normalizeCodes($('revokeInput').value);
+        const codes = parseList($('revokeInput').value, true);
         if (!codes.length) return showStatus('Escribe al menos un código para revocar.', true);
-        cfg.revoked = Array.from(new Set(cfg.revoked.concat(codes)));
-        cfg.allowed = cfg.allowed.filter(function (c) { return codes.indexOf(c) === -1; });
         $('revokeInput').value = '';
-        try { await saveConfig('Admin: revoke ' + codes.join(',')); } catch (e) { showStatus(e.message, true); }
+        try { await revokeCodesList(codes); } catch (e) { showStatus(e.message, true); }
       });
 
       $('btnAllow').addEventListener('click', async function () {
-        const codes = normalizeCodes($('allowInput').value);
+        const codes = parseList($('allowInput').value, true);
         if (!codes.length) return showStatus('Escribe al menos una clave para autorizar.', true);
-        cfg.allowed = Array.from(new Set(cfg.allowed.concat(codes)));
-        cfg.revoked = cfg.revoked.filter(function (c) { return codes.indexOf(c) === -1; });
         $('allowInput').value = '';
-        try { await saveConfig('Admin: allow ' + codes.join(',')); } catch (e) { showStatus(e.message, true); }
+        try { await authorizeCodesList(codes); } catch (e) { showStatus(e.message, true); }
       });
 
-      $('btnBlockIp')?.addEventListener('click', async function () {
-        const ips = Array.from(
-          new Set(
-            String($('blockIpInput').value || '')
-              .split(/[\r\n,;]+/)
-              .map(function (s) { return s.trim(); })
-              .filter(Boolean)
-          )
-        );
+      $('btnBlockIp').addEventListener('click', async function () {
+        const ips = parseList($('blockIpInput').value, false);
         if (!ips.length) return showStatus('Escribe al menos una IP para bloquear.', true);
-        cfg.blockedIps = Array.from(new Set(cfg.blockedIps.concat(ips)));
+        for (const ip of ips) {
+          const h = await ipHash(ip);
+          if (!accessCfg.blockedIpHashes.includes(h)) accessCfg.blockedIpHashes.push(h);
+          if (!privState.blockedIps.includes(ip)) privState.blockedIps.push(ip);
+        }
         $('blockIpInput').value = '';
-        try { await saveConfig('Admin: block IPs ' + ips.join(',')); } catch (e) { showStatus(e.message, true); }
+        try { await persistAll('Admin: block ' + ips.length + ' IP(s)', false); } catch (e) { showStatus(e.message, true); }
       });
 
       document.body.addEventListener('click', async function (e) {
         const unip = e.target.closest('[data-unblock-ip]');
         if (unip) {
           const ip = unip.dataset.unblockIp;
-          cfg.blockedIps = cfg.blockedIps.filter(function (x) { return x !== ip; });
-          try { await saveConfig('Admin: unblock IP ' + ip); } catch (err) { showStatus(err.message, true); }
+          const h = await ipHash(ip);
+          accessCfg.blockedIpHashes = (accessCfg.blockedIpHashes || []).filter(function (x) { return x !== h; });
+          privState.blockedIps = (privState.blockedIps || []).filter(function (x) { return x !== ip; });
+          try { await persistAll('Admin: unblock IP', false); } catch (err) { showStatus(err.message, true); }
           return;
         }
         const unrev = e.target.closest('[data-unrevoke]');
         if (unrev) {
           const code = unrev.dataset.unrevoke;
-          cfg.revoked = cfg.revoked.filter(function (c) { return c !== code; });
-          try { await saveConfig('Admin: unrevoke ' + code); } catch (err) { showStatus(err.message, true); }
+          try { await authorizeCodesList([code]); } catch (err) { showStatus(err.message, true); }
           return;
         }
-        const unalw = e.target.closest('[data-unallow]');
-        if (unalw) {
-          const code = unalw.dataset.unallow;
-          cfg.allowed = cfg.allowed.filter(function (c) { return c !== code; });
-          try { await saveConfig('Admin: remove allowed ' + code); } catch (err) { showStatus(err.message, true); }
+        const rev1 = e.target.closest('[data-revoke-one]');
+        if (rev1) {
+          const code = rev1.dataset.revokeOne;
+          try { await revokeCodesList([code]); } catch (err) { showStatus(err.message, true); }
         }
       });
 
       $('btnCopyQuickLink').addEventListener('click', async function () {
-        const code = $('quickLinkCode').value.trim().toUpperCase();
-        if (!code) return showStatus('Escribe un código primero (ej. ENC-021824).', true);
+        const code = normalizeCode($('quickLinkCode').value);
+        if (!code) return showStatus('Escribe un código primero (ej. ENC-123456).', true);
         const link = 'https://caracasvapshop.cc.cd/?k=' + encodeURIComponent(code);
         try {
           await navigator.clipboard.writeText(link);
