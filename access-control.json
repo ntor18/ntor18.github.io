@@ -7,10 +7,10 @@
   "revokedHashes": [],
   "blockedIpHashes": [],
   "stats": {
-    "activeCodes": 2478,
+    "activeCodes": 2592,
     "blockedSpamAndRevoked": 0,
     "blockedIps": 0
   },
-  "updatedAt": "2026-12-09T14:55:23.477Z",
+  "updatedAt": "2026-12-09T16:31:29.618Z",
   "tasaUsdt": 1131.56
 }

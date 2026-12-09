@@ -77,9 +77,14 @@
   }
 
   function normalizeCode(raw) {
-    let c = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
-    c = c.replace(/\.+$/, '');
+    let c = String(raw || '')
+      .replace(/[\u200B-\u200D\uFEFF\u00A0\s]+/g, '')
+      .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-')
+      .replace(/^[\*_"':;,.()\[\]«»]+|[\*_"':;,.()\[\]«»]+$/g, '')
+      .toUpperCase();
     if (/^ENC\d{6}$/.test(c)) c = 'ENC-' + c.slice(3);
+    else if (/^(VN|NV|VP)(\d{4})([A-Z0-9]{4})$/.test(c)) c = c.replace(/^(VN|NV|VP)(\d{4})([A-Z0-9]{4})$/, '$1-$2-$3');
+    else if (/^(25|26)\d{2}\d{6}$/.test(c)) c = c.slice(0, 4) + '-' + c.slice(4);
     return c;
   }
 
@@ -317,15 +322,27 @@
   }
 
   async function decryptVaultWithCode(vault, normCode) {
-    const lookupId = (await sha256Hex(vault.idSalt + ':key:' + normCode)).slice(0, 16);
-    const wrappedB64 = vault.keys && vault.keys[lookupId];
+    const candidates = [normCode];
+    const noDash = normCode.replace(/-/g, '');
+    if (noDash && noDash !== normCode) candidates.push(noDash);
+
+    let matchedCode = '';
+    let wrappedB64 = '';
+    for (const cand of candidates) {
+      const lookupId = (await sha256Hex(vault.idSalt + ':key:' + cand)).slice(0, 16);
+      if (vault.keys && vault.keys[lookupId]) {
+        matchedCode = cand;
+        wrappedB64 = vault.keys[lookupId];
+        break;
+      }
+    }
     if (!wrappedB64) return null;
 
     try {
       const wrapped = b64ToBytes(wrappedB64);
       const wrapIv = wrapped.slice(0, 12);
       const wrapCt = wrapped.slice(12);
-      const codeKey = await deriveCodeKey(normCode, b64ToBytes(vault.kdfSalt), Number(vault.iter) || 25000);
+      const codeKey = await deriveCodeKey(matchedCode, b64ToBytes(vault.kdfSalt), Number(vault.iter) || 25000);
       const rawMaster = await crypto.subtle.decrypt(
         { name: 'AES-GCM', iv: wrapIv },
         codeKey,
