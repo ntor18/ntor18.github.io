@@ -350,9 +350,12 @@
           <div class="chip-bar" id="clientDbFilters">
             <button type="button" class="chip active" data-cli-filter="all">Todos</button>
             <button type="button" class="chip" data-cli-filter="live">🟢 En Vivo Ahora</button>
+            <button type="button" class="chip" data-cli-filter="web">🌐 Entraron Web</button>
             <button type="button" class="chip" data-cli-filter="phone">📱 Con Teléfono</button>
+            <button type="button" class="chip" data-cli-filter="fb">📘 Con Nombre FB</button>
+            <button type="button" class="chip" data-cli-filter="multi">👥 Multi-Tel / Multi-Nombre</button>
             <button type="button" class="chip" data-cli-filter="buyer">🛒 Con Carrito / Pedido</button>
-            <button type="button" class="chip" data-cli-filter="actions">👁️ Con Acciones Registradas</button>
+            <button type="button" class="chip" data-cli-filter="actions">👁️ Con Acciones</button>
           </div>
 
           <div class="log-table-wrap" style="max-height:540px;">
@@ -463,13 +466,23 @@
 
           <section class="card">
             <h2>Control General y Seguridad</h2>
-            <p>Modo activo: <strong>Bóveda Cifrada Estricta (AES-256-GCM + PBKDF2)</strong>.</p>
+            <p>Modo activo: <strong>Bóveda Cifrada Estricta (AES-256-GCM + PBKDF2)</strong> · Base unificada con SuperApp.</p>
             <div class="row" style="justify-content:space-between;padding-top:8px;">
               <div>
                 <strong style="font-size:13.5px;">Pausa Total de Emergencia</strong>
                 <div style="font-size:12px;color:var(--muted);">Cierra el acceso incluso a clientes con clave válida.</div>
               </div>
               <button type="button" class="btn btn-danger" id="btnTogglePause">Pausar Catálogo</button>
+            </div>
+            <div class="row" style="justify-content:space-between;padding-top:12px;margin-top:12px;border-top:1px solid var(--border);">
+              <div>
+                <strong style="font-size:13.5px;">🔒 Tasa USDT Oficial (Solo Lectura Clientes)</strong>
+                <div style="font-size:12px;color:var(--muted);">Se aplica en vivo a todos los clientes cada 45 s.</div>
+              </div>
+              <div class="row">
+                <input type="number" step="0.01" min="1" id="adminTasaInput" placeholder="1131.56" style="width:125px;" />
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveTasa">Guardar Tasa</button>
+              </div>
             </div>
           </section>
         </div>
@@ -567,7 +580,9 @@
       let loginLogs = [];
       let waContacts = [];
       let webActions = [];
-      let clientDirectory = {};      // code -> { phone, name } synced privately from SuperApp SQLite
+      let unifiedClientsSnapshot = []; // Base general completa unificada desde SuperApp (Web + WA + FB)
+      let clientDirectory = {};        // code -> { phone, name, phones, names, waNames, fbNames }
+      let lastSyncHash = '';
       let presenceBySid = new Map(); // sid -> { code, sid, status, page, activeItem, cartCount, ip, device, screen, tsMs }
       let clientDbMap = new Map();   // code -> aggregated profile
       let sseSource = null;
@@ -876,12 +891,18 @@
 
       function rebuildClientDatabase() {
         const map = new Map();
+        const codeAliasToKey = new Map();
+
         function getCli(code) {
           const c = normalizeCode(code || 'SIN-CODIGO') || 'SIN-CODIGO';
-          if (!map.has(c)) {
-            map.set(c, {
+          const mappedKey = codeAliasToKey.get(c) || c;
+          if (!map.has(mappedKey)) {
+            map.set(mappedKey, {
               code: c,
+              codes: new Set(c !== 'SIN-CODIGO' ? [c] : []),
               aliases: new Set(),
+              waNames: new Set(),
+              fbNames: new Set(),
               phones: new Set(),
               zones: new Set(),
               payMethods: new Set(),
@@ -890,17 +911,23 @@
               screens: new Set(),
               productsViewed: new Set(),
               searches: new Set(),
+              sources: new Set(),
+              consulta: '',
+              estadoCodigo: '—',
+              waMessages: 0,
+              entroWeb: false,
               cartAdds: 0,
               orders: 0,
               payCopies: 0,
               logins: 0,
+              actionsCount: 0,
               waSubmits: 0,
               firstSeen: '',
               lastSeen: '',
               timeline: []
             });
           }
-          return map.get(c);
+          return map.get(mappedKey);
         }
 
         function touchTime(cli, ts) {
@@ -909,9 +936,49 @@
           if (!cli.lastSeen || ts > cli.lastSeen) cli.lastSeen = ts;
         }
 
+        // 1) Sembrar TODOS los clientes de la Base General Unificada de SuperApp (Web + WhatsApp + Facebook)
+        for (const u of (unifiedClientsSnapshot || [])) {
+          if (!u) continue;
+          const mainCode = normalizeCode(u.code || (Array.isArray(u.codes) && u.codes[0]) || '') || ('TEL:' + String(u.clave || ''));
+          const cli = getCli(mainCode);
+          if (Array.isArray(u.codes)) {
+            u.codes.forEach(function (cd) {
+              const nc = normalizeCode(cd);
+              if (nc) {
+                cli.codes.add(nc);
+                codeAliasToKey.set(nc, mainCode);
+              }
+            });
+          }
+          if (Array.isArray(u.phones)) u.phones.forEach(function (ph) { if (ph) cli.phones.add(ph); });
+          if (Array.isArray(u.waNames)) u.waNames.forEach(function (nm) { if (nm) { cli.waNames.add(nm); cli.aliases.add(nm); } });
+          if (Array.isArray(u.fbNames)) u.fbNames.forEach(function (nm) { if (nm) { cli.fbNames.add(nm); cli.aliases.add(nm); } });
+          if (Array.isArray(u.names)) u.names.forEach(function (nm) { if (nm) cli.aliases.add(nm); });
+          if (u.zona) cli.zones.add(u.zona);
+          if (u.pago) cli.payMethods.add(u.pago);
+          if (Array.isArray(u.ips)) u.ips.forEach(function (ip) { if (ip) cli.ips.add(ip); });
+          if (Array.isArray(u.devices)) u.devices.forEach(function (dv) { if (dv) cli.devices.add(dv); });
+          if (Array.isArray(u.sources)) u.sources.forEach(function (sr) { if (sr) cli.sources.add(sr); });
+          if (u.productos) {
+            String(u.productos).split(',').map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (pr) { cli.productsViewed.add(pr); });
+          }
+          if (u.consulta && !cli.consulta) cli.consulta = u.consulta;
+          if (u.estadoCodigo && u.estadoCodigo !== '—') cli.estadoCodigo = u.estadoCodigo;
+          if (Number(u.waMessages) > cli.waMessages) cli.waMessages = Number(u.waMessages);
+          if (u.entroWeb || Number(u.logins) > 0 || Number(u.actionsCount) > 0) cli.entroWeb = true;
+          if (Number(u.logins) > cli.logins) cli.logins = Number(u.logins);
+          if (Number(u.actionsCount) > cli.actionsCount) cli.actionsCount = Number(u.actionsCount);
+          if (u.lastWebAt) touchTime(cli, u.lastWebAt);
+          if (u.lastSeen) touchTime(cli, u.lastSeen);
+        }
+
+        // 2) Fusionar eventos web en tiempo real / archivados (inicios de sesión, contactos WA y acciones)
+        const loginCountSeen = new Map();
         for (const ev of loginLogs) {
           const cli = getCli(ev.code);
-          cli.logins++;
+          cli.entroWeb = true;
+          loginCountSeen.set(cli.code, (loginCountSeen.get(cli.code) || 0) + 1);
+          cli.logins = Math.max(cli.logins, loginCountSeen.get(cli.code));
           if (ev.ip) cli.ips.add(ev.ip);
           if (ev.device) cli.devices.add(ev.device);
           if (ev.screen) cli.screens.add(ev.screen);
@@ -931,9 +998,10 @@
           const cli = getCli(wc.code);
           cli.waSubmits++;
           if (wc.phone) cli.phones.add(wc.phone);
-          if (wc.alias) cli.aliases.add(wc.alias);
+          if (wc.alias) { cli.waNames.add(wc.alias); cli.aliases.add(wc.alias); }
           if (wc.ip) cli.ips.add(wc.ip);
           if (wc.device) cli.devices.add(wc.device);
+          if (wc.note && !cli.consulta) cli.consulta = wc.note;
           touchTime(cli, wc.ts);
           cli.timeline.push({
             ts: wc.ts,
@@ -946,9 +1014,13 @@
           });
         }
 
+        const actCountSeen = new Map();
         for (const act of webActions) {
           const cli = getCli(act.code);
           const d = act.detail || {};
+          cli.entroWeb = true;
+          actCountSeen.set(cli.code, (actCountSeen.get(cli.code) || 0) + 1);
+          cli.actionsCount = Math.max(cli.actionsCount, actCountSeen.get(cli.code));
           if (act.ip) cli.ips.add(act.ip);
           if (act.device) cli.devices.add(act.device);
           if (act.screen) cli.screens.add(act.screen);
@@ -979,11 +1051,14 @@
           });
         }
 
+        // 3) Complementar con clientDirectory por código (garantizando nombres WA + FB aunque falte snapshot)
         map.forEach(function (cli, code) {
           const dir = clientDirectory && clientDirectory[code];
           if (dir) {
             if (Array.isArray(dir.phones)) dir.phones.forEach(function (ph) { if (ph) cli.phones.add(ph); });
             else if (dir.phone) cli.phones.add(dir.phone);
+            if (Array.isArray(dir.waNames)) dir.waNames.forEach(function (nm) { if (nm) { cli.waNames.add(nm); cli.aliases.add(nm); } });
+            if (Array.isArray(dir.fbNames)) dir.fbNames.forEach(function (nm) { if (nm) { cli.fbNames.add(nm); cli.aliases.add(nm); } });
             if (Array.isArray(dir.names)) dir.names.forEach(function (nm) { if (nm) cli.aliases.add(nm); });
             else if (dir.name) cli.aliases.add(dir.name);
           }
@@ -1132,65 +1207,100 @@
           const aLive = liveCodes.has(a.code) ? 1 : 0;
           const bLive = liveCodes.has(b.code) ? 1 : 0;
           if (aLive !== bLive) return bLive - aLive;
+          const aWeb = a.entroWeb ? 1 : 0;
+          const bWeb = b.entroWeb ? 1 : 0;
+          if (aWeb !== bWeb) return bWeb - aWeb;
           return String(b.lastSeen || '').localeCompare(String(a.lastSeen || ''));
         });
 
         const filtered = list.filter(function (cli) {
           if (clientFilter === 'live' && !liveCodes.has(cli.code)) return false;
+          if (clientFilter === 'web' && !cli.entroWeb) return false;
           if (clientFilter === 'phone' && cli.phones.size === 0) return false;
+          if (clientFilter === 'fb' && cli.fbNames.size === 0) return false;
+          if (clientFilter === 'multi' && cli.phones.size < 2 && cli.aliases.size < 2) return false;
           if (clientFilter === 'buyer' && cli.cartAdds === 0 && cli.orders === 0 && cli.payCopies === 0) return false;
-          if (clientFilter === 'actions' && cli.productsViewed.size === 0 && cli.searches.size === 0 && cli.cartAdds === 0 && cli.orders === 0) return false;
+          if (clientFilter === 'actions' && cli.actionsCount === 0 && cli.productsViewed.size === 0 && cli.searches.size === 0 && cli.cartAdds === 0 && cli.orders === 0) return false;
           if (q) {
             const hay = [
               cli.code,
+              Array.from(cli.codes || []).join(' '),
               Array.from(cli.aliases).join(' '),
+              Array.from(cli.waNames || []).join(' '),
+              Array.from(cli.fbNames || []).join(' '),
               Array.from(cli.phones).join(' '),
               Array.from(cli.zones).join(' '),
               Array.from(cli.ips).join(' '),
               Array.from(cli.devices).join(' '),
               Array.from(cli.productsViewed).join(' '),
-              Array.from(cli.searches).join(' ')
+              Array.from(cli.searches).join(' '),
+              cli.consulta || ''
             ].join(' ').toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
         });
 
-        $('clientsCountBadge').textContent = filtered.length + ' de ' + list.length + ' cliente(s)';
+        $('clientsCountBadge').textContent = filtered.length + ' de ' + list.length + ' cliente(s) (Base Unificada)';
 
         if (!filtered.length) {
           tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">No hay clientes con ese filtro.</td></tr>';
           return;
         }
 
-        tbody.innerHTML = filtered.slice(0, 400).map(function (cli) {
+        tbody.innerHTML = filtered.slice(0, 500).map(function (cli) {
           const isLive = liveCodes.has(cli.code);
           const isRev = (privState.revokedCodes || []).includes(cli.code);
-          const aliases = Array.from(cli.aliases).join(', ');
-          const phones = Array.from(cli.phones).join(' / ');
+          const waLow = new Set(Array.from(cli.waNames || []).map(function (x) { return x.toLowerCase(); }));
+          const fbLow = new Set(Array.from(cli.fbNames || []).map(function (x) { return x.toLowerCase(); }));
+          const orderedNames = [];
+          const seenLow = new Set();
+          Array.from(cli.waNames || []).concat(Array.from(cli.fbNames || []), Array.from(cli.aliases || [])).forEach(function (nm) {
+            const k = String(nm || '').trim().toLowerCase();
+            if (!k || seenLow.has(k)) return;
+            seenLow.add(k);
+            orderedNames.push(nm);
+          });
+          const namesHtml = orderedNames.length
+            ? orderedNames.map(function (nm, idx) {
+                const low = nm.toLowerCase();
+                const inWa = waLow.has(low);
+                const inFb = fbLow.has(low);
+                const badge = (inWa && inFb) ? ' <span class="tag tag-login" style="font-size:9.5px;padding:1px 5px;">WA+FB</span>'
+                  : (inFb ? ' <span class="tag tag-view" style="font-size:9.5px;padding:1px 5px;">FB</span>'
+                  : (inWa ? ' <span class="tag tag-wa" style="font-size:9.5px;padding:1px 5px;">WA</span>' : ''));
+                return '<div style="' + (idx === 0 ? 'font-weight:700;' : 'font-size:11.5px;color:var(--soft);') + '">' + esc(nm) + badge + '</div>';
+              }).join('')
+            : '';
+          const phonesArr = Array.from(cli.phones);
+          const phonesHtml = phonesArr.length
+            ? phonesArr.map(function (ph, i) { return '<div style="color:#6ee7b7;' + (i === 0 ? 'font-weight:700;' : 'font-size:11.5px;') + '">' + esc(ph) + '</div>'; }).join('')
+            : '<span style="color:var(--muted);font-size:11.5px;">Sin teléfono aún</span>';
           const devs = Array.from(cli.devices).slice(0, 2).join(', ');
           const ips = Array.from(cli.ips).slice(0, 2).join(', ');
           const lastDt = cli.lastSeen ? new Date(cli.lastSeen).toLocaleString('es-VE') : '—';
+          const codesTxt = Array.from(cli.codes || [cli.code]).join(', ') || cli.code;
           return (
             '<tr>' +
             '<td>' +
             (isLive ? '<span class="tag tag-live" style="margin-right:4px;">🟢 VIVO</span>' : '') +
-            '<code>' + esc(cli.code) + '</code>' +
-            (isRev ? '<div style="color:#fca5a5;font-size:10.5px;font-weight:700;">REVOCADA</div>' : '') +
+            '<code>' + esc(codesTxt) + '</code>' +
+            (isRev ? '<div style="color:#fca5a5;font-size:10.5px;font-weight:700;">REVOCADA</div>' : (cli.estadoCodigo && cli.estadoCodigo !== '—' ? '<div style="color:var(--muted);font-size:10.5px;">' + esc(cli.estadoCodigo) + '</div>' : '')) +
             '</td>' +
+            '<td>' + namesHtml + phonesHtml + '</td>' +
             '<td>' +
-            (aliases ? '<div><strong>' + esc(aliases) + '</strong></div>' : '') +
-            (phones ? '<div style="color:#6ee7b7;font-weight:700;">' + esc(phones) + '</div>' : '<span style="color:var(--muted);">Sin teléfono aún</span>') +
+            (cli.entroWeb ? '<span class="tag tag-live">🌐 ' + Math.max(1, cli.logins) + 'x</span>' : '<span style="color:var(--muted);font-size:11.5px;">Web: No</span>') +
+            (cli.waMessages ? '<div style="font-size:11px;color:#86efac;margin-top:2px;">WA: ' + cli.waMessages + ' msg</div>' : '') +
             '</td>' +
-            '<td><strong>' + cli.logins + '</strong> inicio(s)' + (cli.waSubmits ? '<div style="font-size:11px;color:#86efac;">' + cli.waSubmits + ' WA</div>' : '') + '</td>' +
             '<td style="font-size:11.5px;">' +
             '<div>' + esc(devs || '—') + '</div>' +
             '<div style="color:var(--muted);">' + esc(ips || '—') + '</div>' +
             '</td>' +
             '<td style="font-size:11.5px;white-space:nowrap;">' +
-            '<span class="tag tag-view">' + cli.productsViewed.size + ' vistas</span> ' +
-            '<span class="tag tag-cart">' + cli.cartAdds + ' carrito</span> ' +
+            '<span class="tag tag-view">' + cli.productsViewed.size + ' prod</span> ' +
+            '<span class="tag tag-cart">' + cli.cartAdds + ' cart</span> ' +
             '<span class="tag tag-order">' + cli.orders + ' ped.</span>' +
+            (cli.consulta ? '<div style="white-space:normal;max-width:210px;font-size:11px;color:var(--soft);margin-top:3px;">' + esc(cli.consulta.slice(0, 75)) + '</div>' : '') +
             '</td>' +
             '<td style="font-size:11.5px;color:var(--muted);white-space:nowrap;">' + esc(lastDt) + '</td>' +
             '<td><button type="button" class="btn btn-primary btn-sm" data-open-dossier="' + esc(cli.code) + '">📂 Ver Ficha</button></td>' +
@@ -1201,7 +1311,10 @@
 
       function openClientDossier(code) {
         const c = normalizeCode(code);
-        const cli = clientDbMap.get(c);
+        let cli = clientDbMap.get(c);
+        if (!cli) {
+          clientDbMap.forEach(function (v) { if (!cli && v.codes && v.codes.has(c)) cli = v; });
+        }
         if (!cli) return showStatus('No se encontró expediente para ' + c, true);
         activeDossierCode = c;
         const liveCodes = new Set(getLiveSessions().map(function (u) { return u.code; }));
@@ -1219,22 +1332,29 @@
           '<div class="kpi"><span>Pedidos / Copias Pago</span><strong>' + cli.orders + ' / ' + cli.payCopies + '</strong></div>';
 
         const phonesArr = Array.from(cli.phones);
+        const waNamesArr = Array.from(cli.waNames || []);
+        const fbNamesArr = Array.from(cli.fbNames || []);
         $('dossierDetailsCard').innerHTML =
           '<div class="grid-2" style="font-size:12.8px;">' +
           '<div>' +
           '<div><strong style="color:var(--cyan);">Teléfono(s):</strong> ' + (phonesArr.length ? '<span style="color:#6ee7b7;font-weight:700;">' + esc(phonesArr.join(' · ')) + '</span>' : '<span style="color:var(--muted);">No registrado todavía</span>') + '</div>' +
-          '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Alias / Nombre:</strong> ' + esc(Array.from(cli.aliases).join(', ') || '—') + '</div>' +
+          '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Nombre(s) WhatsApp:</strong> ' + esc(waNamesArr.join(', ') || '—') + '</div>' +
+          '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Nombre(s) Facebook:</strong> ' + esc(fbNamesArr.join(', ') || '—') + '</div>' +
+          '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Todos los Nombres:</strong> ' + esc(Array.from(cli.aliases).join(', ') || '—') + '</div>' +
           '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Zona(s) Entrega:</strong> ' + esc(Array.from(cli.zones).join(', ') || '—') + '</div>' +
           '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Método(s) de Pago:</strong> ' + esc(Array.from(cli.payMethods).join(', ') || '—') + '</div>' +
           '</div>' +
           '<div>' +
-          '<div><strong style="color:var(--cyan);">Dispositivo(s):</strong> ' + esc(Array.from(cli.devices).join(', ') || '—') + '</div>' +
+          '<div><strong style="color:var(--cyan);">Código(s):</strong> ' + esc(Array.from(cli.codes || [cli.code]).join(', ')) + '</div>' +
+          '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Dispositivo(s):</strong> ' + esc(Array.from(cli.devices).join(', ') || '—') + '</div>' +
           '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Pantalla(s):</strong> ' + esc(Array.from(cli.screens).join(', ') || '—') + '</div>' +
           '<div style="margin-top:4px;"><strong style="color:var(--cyan);">IP(s):</strong> ' + esc(Array.from(cli.ips).join(', ') || '—') + '</div>' +
           '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Búsquedas:</strong> ' + esc(Array.from(cli.searches).join(', ') || '—') + '</div>' +
+          '<div style="margin-top:4px;"><strong style="color:var(--cyan);">Mensajes WA:</strong> ' + (cli.waMessages || 0) + '</div>' +
           '</div>' +
           '</div>' +
-          (cli.productsViewed.size ? '<div style="margin-top:8px;font-size:12.2px;"><strong style="color:var(--cyan);">Productos consultados:</strong> ' + esc(Array.from(cli.productsViewed).join(' · ')) + '</div>' : '');
+          (cli.consulta ? '<div style="margin-top:8px;font-size:12.2px;"><strong style="color:var(--cyan);">Última consulta / pedido:</strong> ' + esc(cli.consulta) + '</div>' : '') +
+          (cli.productsViewed.size ? '<div style="margin-top:6px;font-size:12.2px;"><strong style="color:var(--cyan);">Productos de interés:</strong> ' + esc(Array.from(cli.productsViewed).join(' · ')) + '</div>' : '');
 
         $('dossierTimeline').innerHTML = cli.timeline.length
           ? cli.timeline.map(function (ev) {
@@ -1351,10 +1471,12 @@
         webActions = webActions.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); }).slice(0, 4000);
         try {
           const body = JSON.stringify({
-            version: 3,
+            version: 4,
+            syncHash: lastSyncHash || '',
             logs: loginLogs,
             waContacts: waContacts,
             actions: webActions,
+            unifiedClients: unifiedClientsSnapshot || [],
             clientDirectory: clientDirectory || {},
             updatedAt: new Date().toISOString()
           }, null, 2) + '\n';
@@ -1414,7 +1536,9 @@
           archivedLogs = Array.isArray(lf.json?.logs) ? lf.json.logs : [];
           archivedWa = Array.isArray(lf.json?.waContacts) ? lf.json.waContacts : [];
           archivedActions = Array.isArray(lf.json?.actions) ? lf.json.actions : [];
+          unifiedClientsSnapshot = Array.isArray(lf.json?.unifiedClients) ? lf.json.unifiedClients : [];
           clientDirectory = (lf.json?.clientDirectory && typeof lf.json.clientDirectory === 'object') ? lf.json.clientDirectory : {};
+          lastSyncHash = String(lf.json?.syncHash || '');
         } catch (_e) {
           logsSha = '';
         }
@@ -1503,6 +1627,9 @@
         const btnP = $('btnTogglePause');
         btnP.textContent = accessCfg.sitePaused ? 'Reactivar Catálogo' : 'Pausar Catálogo';
         btnP.className = 'btn ' + (accessCfg.sitePaused ? 'btn-ok' : 'btn-danger');
+        if ($('adminTasaInput') && Number(accessCfg.tasaUsdt) > 0) {
+          $('adminTasaInput').value = Number(accessCfg.tasaUsdt);
+        }
 
         const revCodes = privState.revokedCodes || [];
         $('revokedList').innerHTML = revCodes.length
@@ -1578,13 +1705,18 @@
 
       $('btnExportClientsCsv')?.addEventListener('click', function () {
         const csvEsc = function (v) { return '"' + String(v || '').replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"'; };
-        const rows = [['Codigo', 'Nombre_Alias', 'Telefonos', 'Inicios_Sesion', 'Dispositivos', 'Pantallas', 'IPs', 'Productos_Vistos', 'Busquedas', 'Agregados_Carrito', 'Copias_Pago', 'Pedidos', 'Zonas', 'Primera_Vez', 'Ultima_Actividad'].join(',')];
+        const rows = [['Codigo', 'Todos_Codigos', 'Entro_Web', 'Todos_Nombres', 'Nombres_WA', 'Nombres_Facebook', 'Telefonos', 'Inicios_Sesion', 'Mensajes_WA', 'Dispositivos', 'Pantallas', 'IPs', 'Productos', 'Busquedas', 'Agregados_Carrito', 'Copias_Pago', 'Pedidos', 'Zonas', 'Consulta', 'Estado_Codigo', 'Primera_Vez', 'Ultima_Actividad'].join(',')];
         clientDbMap.forEach(function (cli) {
           rows.push([
             cli.code,
+            Array.from(cli.codes || [cli.code]).join(' | '),
+            cli.entroWeb ? 'SI' : 'NO',
             Array.from(cli.aliases).join(' | '),
+            Array.from(cli.waNames || []).join(' | '),
+            Array.from(cli.fbNames || []).join(' | '),
             Array.from(cli.phones).join(' | '),
             cli.logins,
+            cli.waMessages || 0,
             Array.from(cli.devices).join(' | '),
             Array.from(cli.screens).join(' | '),
             Array.from(cli.ips).join(' | '),
@@ -1594,6 +1726,8 @@
             cli.payCopies,
             cli.orders,
             Array.from(cli.zones).join(' | '),
+            cli.consulta || '',
+            cli.estadoCodigo || '',
             cli.firstSeen,
             cli.lastSeen
           ].map(csvEsc).join(','));
@@ -1601,7 +1735,7 @@
         const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'base_clientes_web_caracasvapshop.csv';
+        a.download = 'base_clientes_unificada_caracasvapshop.csv';
         a.click();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
       });
@@ -1679,6 +1813,13 @@
       $('btnTogglePause').addEventListener('click', async function () {
         accessCfg.sitePaused = !accessCfg.sitePaused;
         try { await persistAll('Admin: sitePaused=' + accessCfg.sitePaused, false); } catch (e) { showStatus(e.message, true); }
+      });
+
+      $('btnSaveTasa')?.addEventListener('click', async function () {
+        const v = Number($('adminTasaInput')?.value || 0);
+        if (!Number.isFinite(v) || v <= 0) return showStatus('Indica una tasa USDT válida mayor a 0.', true);
+        accessCfg.tasaUsdt = Math.round(v * 100) / 100;
+        try { await persistAll('Admin: tasaUsdt=' + accessCfg.tasaUsdt + ' Bs', false); } catch (e) { showStatus(e.message, true); }
       });
 
       async function revokeCodesList(codes) {
