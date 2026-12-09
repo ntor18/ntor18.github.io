@@ -48,7 +48,7 @@
 
   const state = {
     currency: 'USD',
-    tasaUsdt: 1096,
+    tasaUsdt: 1131.56,
     category: 'Todos',
     search: '',
     sort: 'featured',
@@ -86,6 +86,41 @@
   function fmtBs(usd) {
     const val = Number(usd || 0) * state.tasaUsdt;
     return val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Bs';
+  }
+
+  function fmtRate(rateVal) {
+    const n = Number(rateVal || 0);
+    return n.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Bs';
+  }
+
+  function renderRateDisplays() {
+    const txt = fmtRate(state.tasaUsdt);
+    const ratePill = $('heroRatePill');
+    if (ratePill) {
+      ratePill.textContent = 'Tasa USDT oficial: ' + txt;
+    }
+    const oldInp = $('rateInput');
+    if (oldInp) {
+      const box = oldInp.closest('.rate-box');
+      if (box) {
+        box.classList.add('rate-locked');
+        box.setAttribute('title', 'Tasa oficial USDT fijada por la tienda (no editable)');
+      }
+      const badge = document.createElement('strong');
+      badge.id = 'rateDisplayVal';
+      badge.className = 'rate-val-locked';
+      badge.textContent = txt;
+      const lockIco = document.createElement('span');
+      lockIco.className = 'rate-lock-ico';
+      lockIco.setAttribute('aria-hidden', 'true');
+      lockIco.textContent = '🔒';
+      oldInp.replaceWith(badge, lockIco);
+      return;
+    }
+    const rateVal = $('rateDisplayVal');
+    if (rateVal) {
+      rateVal.textContent = txt;
+    }
   }
 
   function fmtUsd(usd) {
@@ -560,8 +595,10 @@
       return { ok: false, hardBlock: true, ip, reason: 'Esta clave ha sido bloqueada o revocada.' };
     }
 
+    const liveTasaUsdt = (Number(cfg.tasaUsdt) > 0 && Number.isFinite(Number(cfg.tasaUsdt))) ? Number(cfg.tasaUsdt) : null;
+
     if (alreadyDecrypted) {
-      return { ok: true, code, revHash };
+      return { ok: true, code, revHash, liveTasaUsdt };
     }
 
     let vault = await fetchVault(false);
@@ -576,10 +613,10 @@
       return { ok: false, countAsFail: true, ip, reason: 'Clave incorrecta o aún no registrada. Verifica bien tu código e intenta de nuevo.' };
     }
 
-    return { ok: true, code, revHash, ip, decrypted: decRes.parsed, rawMasterBytes: decRes.rawMasterBytes };
+    return { ok: true, code, revHash, ip, liveTasaUsdt, decrypted: decRes.parsed, rawMasterBytes: decRes.rawMasterBytes };
   }
 
-  function mountDecryptedStore(code, revHash, decrypted, rawMasterBytes) {
+  function mountDecryptedStore(code, revHash, decrypted, rawMasterBytes, liveTasaUsdt) {
     const payload = decrypted.payload || {};
     PRODUCTOS = (Array.isArray(payload.productos) ? payload.productos : []).map((p) => {
       const cat = p.cat || p.categoria || 'Otros';
@@ -603,12 +640,15 @@
     WHATSAPP_DEST = payload.whatsappDestino || null;
     LOG_ENDPOINT = payload.logConfig?.endpoint || '';
     SESSION_MASTER_BYTES = rawMasterBytes || null;
-    state.tasaUsdt = Number(payload.tasaUsdtDefault) || 1096;
+    state.tasaUsdt = (Number(liveTasaUsdt) > 0 && Number.isFinite(Number(liveTasaUsdt)))
+      ? Number(liveTasaUsdt)
+      : (Number(payload.tasaUsdtDefault) || 1131.56);
     state.activeAccessCode = code;
     state.activeCodeRevHash = revHash;
 
     const app = $('storeApp');
     app.innerHTML = decrypted.storeHtml;
+    renderRateDisplays();
 
     try { sessionStorage.setItem('cvs_access_code', code); } catch (_e) {}
     const badge = $('activeCodeBadge');
@@ -644,6 +684,9 @@
         } else {
           lockStore(check.reason);
         }
+      } else if (Number(check.liveTasaUsdt) > 0 && Number(check.liveTasaUsdt) !== state.tasaUsdt) {
+        state.tasaUsdt = Number(check.liveTasaUsdt);
+        refreshAllPrices();
       }
     }, 45000);
   }
@@ -695,7 +738,7 @@
           if (res.decrypted?.payload?.logConfig?.endpoint && res.rawMasterBytes) {
             reportEncryptedLogin(res.code, res.ip, res.rawMasterBytes, res.decrypted.payload.logConfig.endpoint, enteredViaLink ? 'link' : 'manual');
           }
-          mountDecryptedStore(res.code, res.revHash, res.decrypted, res.rawMasterBytes);
+          mountDecryptedStore(res.code, res.revHash, res.decrypted, res.rawMasterBytes, res.liveTasaUsdt);
         } else if (res.hardBlock) {
           await saveSecurityState(99, true);
           showPermanentLockout(res.reason);
@@ -756,7 +799,7 @@
       if (res.decrypted?.payload?.logConfig?.endpoint && res.rawMasterBytes) {
         reportEncryptedLogin(res.code, res.ip, res.rawMasterBytes, res.decrypted.payload.logConfig.endpoint, enteredViaLink ? 'link' : 'manual');
       }
-      mountDecryptedStore(res.code, res.revHash, res.decrypted, res.rawMasterBytes);
+      mountDecryptedStore(res.code, res.revHash, res.decrypted, res.rawMasterBytes, res.liveTasaUsdt);
       showToast('Acceso confirmado · Bienvenido a Caracas Vap Shop');
     });
   }
@@ -780,10 +823,7 @@
       })
       .join('');
 
-    const ratePill = $('heroRatePill');
-    if (ratePill) {
-      ratePill.textContent = 'Tasa USDT ref.: ' + state.tasaUsdt.toLocaleString('es-VE') + ' Bs';
-    }
+    renderRateDisplays();
   }
 
   function renderQuizResults() {
@@ -1118,7 +1158,7 @@
         'Banco: ' + pm.banco,
         'Teléfono: ' + pm.telefono,
         'Cédula: ' + pm.cedula,
-        'Monto aprox. productos: ' + fmtBs(subtotalUsd) + ' (tasa ' + state.tasaUsdt + ' Bs)'
+        'Monto aprox. productos: ' + fmtBs(subtotalUsd) + ' (tasa ' + fmtRate(state.tasaUsdt) + ')'
       ];
       lastRevealedPayText = lines.join('\n');
     }
@@ -1201,7 +1241,7 @@
       );
     });
     lines.push('------------------------------------');
-    lines.push('Subtotal productos: ' + fmtUsd(subtotal) + ' (Ref.: ' + fmtBs(subtotal) + ' a tasa ' + state.tasaUsdt + ' Bs)');
+    lines.push('Subtotal productos: ' + fmtUsd(subtotal) + ' (Ref.: ' + fmtBs(subtotal) + ' a tasa ' + fmtRate(state.tasaUsdt) + ')');
     lines.push('Cliente / Alias: ' + alias);
     lines.push('Contacto: ' + channel + ' · ' + contact);
     lines.push('Entrega: ' + mode + ' (' + zone + ')');
@@ -1344,17 +1384,8 @@
 
     $('btnHeroNuevos')?.addEventListener('click', () => selectCategory('NUEVOS'));
 
-    const rateInp = $('rateInput');
-    if (rateInp) {
-      rateInp.value = state.tasaUsdt;
-      rateInp.addEventListener('input', () => {
-        const v = parseFloat(rateInp.value);
-        if (Number.isFinite(v) && v > 0) {
-          state.tasaUsdt = v;
-          refreshAllPrices();
-        }
-      });
-    }
+    // Tasa USDT bloqueada para clientes (solo lectura, fijada por la tienda)
+    renderRateDisplays();
 
     $('searchInput')?.addEventListener('input', (e) => {
       state.search = e.target.value;

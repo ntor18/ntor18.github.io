@@ -856,13 +856,37 @@ button, input, select, textarea {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   font-size: 12.5px;
   color: var(--txt-soft);
+  user-select: none;
+  cursor: default;
+}
+
+.rate-box.rate-locked {
+  border-color: rgba(252, 211, 77, 0.28);
+  background: rgba(15, 23, 42, 0.85);
+}
+
+.rate-val-locked {
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(252, 211, 77, 0.28);
+  background: var(--bg);
+  color: #fcd34d;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rate-lock-ico {
+  font-size: 12px;
+  opacity: 0.78;
+  line-height: 1;
 }
 
 .rate-box input {
-  width: 78px;
+  width: 86px;
   padding: 4px 6px;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -870,6 +894,8 @@ button, input, select, textarea {
   color: #fcd34d;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  user-select: none;
 }
 
 .sort-select {
