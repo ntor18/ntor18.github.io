@@ -88,6 +88,31 @@
     return c;
   }
 
+  function extractExplicitCodeFromText(raw) {
+    const clean = String(raw || '')
+      .replace(/[\u200B-\u200D\uFEFF\u00A0]+/g, ' ')
+      .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
+    const m = clean.match(/\b(ENC-?\d{6}|(?:VAPE|POD|KIT|CLOUD|ZONE|NOVA|STAR|VAPER|VAP|WEB)\d{3,4}|(?:VN|NV|VP)-?\d{4}-?[A-Z0-9]{4}|(?:25|26)\d{2}-?\d{6})\b/i);
+    return m ? normalizeCode(m[1]) : '';
+  }
+
+  function normalizeWelcomeMsg(raw) {
+    let s = String(raw || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, ' ')
+      .replace(/https?:\/\/\S+/gi, ' ')
+      .replace(/(?:wa\.me|t\.me)\/\S+/gi, ' ')
+      .replace(/\+?\d[\d\s().-]{7,}\d/g, ' ')
+      .replace(/[^a-zA-Z0-9\s]/g, ' ')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+    const mStart = s.match(/\b(hola|buenas|hey|saludos|que gusto|bienvenid|por politicas|debido a las normas|por restricciones|si realizamos|claro que si|te comentamos|te explicamos|te resumo)\b/);
+    if (mStart && mStart.index > 0 && mStart.index < 60) s = s.slice(mStart.index);
+    s = s.replace(/\bwhatsapp\s*$/i, '').replace(/\b\d{1,2}\s+\d{2}\s*(a\s*m|p\s*m)?\s*$/i, '').trim();
+    return s;
+  }
+
   function fmtBs(usd) {
     const val = Number(usd || 0) * state.tasaUsdt;
     return val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Bs';
@@ -362,7 +387,49 @@
         b64ToBytes(vault.cipher)
       );
       const parsed = JSON.parse(new TextDecoder('utf-8').decode(plainBuf));
-      return { parsed, rawMasterBytes };
+      return { parsed, rawMasterBytes, resolvedCode: matchedCode };
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  async function decryptVaultWithWelcomeMsg(vault, rawText) {
+    if (!vault || !vault.msgKeys) return null;
+    const normMsg = normalizeWelcomeMsg(rawText);
+    if (!normMsg || normMsg.length < 35) return null;
+
+    const lookupId = (await sha256Hex(vault.idSalt + ':msg:' + normMsg)).slice(0, 16);
+    const wrappedB64 = vault.msgKeys[lookupId];
+    if (!wrappedB64) return null;
+
+    try {
+      const wrapped = b64ToBytes(wrappedB64);
+      const wrapIv = wrapped.slice(0, 12);
+      const wrapCt = wrapped.slice(12);
+      const msgKey = await deriveCodeKey(normMsg, b64ToBytes(vault.kdfSalt), Number(vault.iter) || 25000);
+      const innerBuf = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: wrapIv },
+        msgKey,
+        wrapCt
+      );
+      const innerObj = JSON.parse(new TextDecoder('utf-8').decode(innerBuf));
+      if (!innerObj || !innerObj.code || !innerObj.mk) return null;
+
+      const rawMasterBytes = b64ToBytes(innerObj.mk);
+      const masterKey = await crypto.subtle.importKey(
+        'raw',
+        rawMasterBytes,
+        { name: 'AES-GCM' },
+        false,
+        ['decrypt']
+      );
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: b64ToBytes(vault.iv) },
+        masterKey,
+        b64ToBytes(vault.cipher)
+      );
+      const parsed = JSON.parse(new TextDecoder('utf-8').decode(plainBuf));
+      return { parsed, rawMasterBytes, resolvedCode: normalizeCode(innerObj.code), viaMsg: true };
     } catch (_e) {
       return null;
     }
@@ -583,9 +650,13 @@
     }
   }
 
-  async function verifyAccessAndDecrypt(rawCode, alreadyDecrypted) {
-    const code = normalizeCode(rawCode);
-    if (!code) return { ok: false, countAsFail: false, reason: 'Ingresa la clave que recibiste en el chat.' };
+  async function verifyAccessAndDecrypt(rawInput, alreadyDecrypted) {
+    const rawStr = String(rawInput || '').trim();
+    if (!rawStr) return { ok: false, countAsFail: false, reason: 'Pega el primer mensaje de Facebook o escribe tu clave de acceso.' };
+
+    const extracted = extractExplicitCodeFromText(rawStr);
+    const isShortDirectCode = rawStr.length <= 36 && !/\s/.test(rawStr);
+    const candidateCode = extracted || (isShortDirectCode ? normalizeCode(rawStr) : '');
 
     const [cfg, ip] = await Promise.all([fetchLiveAccessControl(), fetchClientIp()]);
     if (!cfg) {
@@ -606,31 +677,55 @@
       return { ok: false, countAsFail: false, reason: 'El catálogo está en pausa temporalmente. Escríbenos por el chat.' };
     }
 
-    // Solo bloquear dispositivo/IP si el código está explícitamente bloqueado/revocado en /admin.html
-    const revHash = await sha256Hex(idSalt + ':rev:' + code);
-    if (Array.isArray(cfg.revokedHashes) && cfg.revokedHashes.includes(revHash)) {
-      return { ok: false, hardBlock: true, ip, reason: 'Esta clave ha sido bloqueada o revocada.' };
-    }
-
     const liveTasaUsdt = (Number(cfg.tasaUsdt) > 0 && Number.isFinite(Number(cfg.tasaUsdt))) ? Number(cfg.tasaUsdt) : null;
 
-    if (alreadyDecrypted) {
-      return { ok: true, code, revHash, liveTasaUsdt };
+    if (candidateCode) {
+      const revHash = await sha256Hex(idSalt + ':rev:' + candidateCode);
+      if (Array.isArray(cfg.revokedHashes) && cfg.revokedHashes.includes(revHash)) {
+        return { ok: false, hardBlock: true, ip, reason: 'Esta clave ha sido bloqueada o revocada.' };
+      }
+      if (alreadyDecrypted) {
+        return { ok: true, code: candidateCode, revHash, liveTasaUsdt };
+      }
+    } else if (alreadyDecrypted) {
+      return { ok: false, countAsFail: false, reason: 'Sesión inválida.' };
     }
 
     let vault = await fetchVault(false);
-    let decRes = await decryptVaultWithCode(vault, code);
+    let decRes = null;
+    if (candidateCode) {
+      decRes = await decryptVaultWithCode(vault, candidateCode);
+    }
+    if (!decRes && rawStr.length >= 35) {
+      decRes = await decryptVaultWithWelcomeMsg(vault, rawStr);
+    }
     if (!decRes) {
       // Retry once with fresh vault in case admin just authorized the code seconds ago
       vault = await fetchVault(true);
-      decRes = await decryptVaultWithCode(vault, code);
+      if (candidateCode) decRes = await decryptVaultWithCode(vault, candidateCode);
+      if (!decRes && rawStr.length >= 35) decRes = await decryptVaultWithWelcomeMsg(vault, rawStr);
     }
 
     if (!decRes || !decRes.parsed || !decRes.parsed.storeHtml || !decRes.parsed.payload) {
-      return { ok: false, countAsFail: true, ip, reason: 'Clave incorrecta o aún no registrada. Verifica bien tu código e intenta de nuevo.' };
+      return { ok: false, countAsFail: true, ip, reason: 'No reconocimos esa clave ni ese mensaje. Asegúrate de copiar completo el primer mensaje que te enviamos por Facebook o verifica tu código.' };
     }
 
-    return { ok: true, code, revHash, ip, liveTasaUsdt, decrypted: decRes.parsed, rawMasterBytes: decRes.rawMasterBytes };
+    const finalCode = decRes.resolvedCode || candidateCode;
+    const finalRevHash = await sha256Hex(idSalt + ':rev:' + finalCode);
+    if (Array.isArray(cfg.revokedHashes) && cfg.revokedHashes.includes(finalRevHash)) {
+      return { ok: false, hardBlock: true, ip, reason: 'Esta clave ha sido bloqueada o revocada.' };
+    }
+
+    return {
+      ok: true,
+      code: finalCode,
+      revHash: finalRevHash,
+      ip,
+      liveTasaUsdt,
+      viaMsg: Boolean(decRes.viaMsg),
+      decrypted: decRes.parsed,
+      rawMasterBytes: decRes.rawMasterBytes
+    };
   }
 
   function mountDecryptedStore(code, revHash, decrypted, rawMasterBytes, liveTasaUsdt) {
@@ -765,13 +860,42 @@
       }
     } catch (_e) {}
 
+    const hintPill = $('accessHintPill');
+    function updateAccessInputVisual() {
+      if (!inp) return;
+      const val = String(inp.value || '');
+      const isLong = val.length > 26 || val.includes('\n');
+      inp.classList.toggle('is-msg', isLong);
+      if (hintPill) {
+        const ext = extractExplicitCodeFromText(val);
+        if (ext && isLong) {
+          hintPill.textContent = '✓ Código detectado en tu mensaje: ' + ext;
+          hintPill.classList.remove('hidden');
+        } else if (val.trim().length >= 45) {
+          hintPill.textContent = '✓ Mensaje completo pegado · Marca "+18" y pulsa Entrar';
+          hintPill.classList.remove('hidden');
+        } else {
+          hintPill.classList.add('hidden');
+        }
+      }
+    }
+    if (inp) {
+      inp.addEventListener('input', updateAccessInputVisual);
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          $('accessForm').requestSubmit();
+        }
+      });
+    }
+
     $('accessForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       errEl.classList.add('hidden');
 
-      const code = normalizeCode(inp ? inp.value : '');
-      if (!code) {
-        errEl.textContent = 'Escribe tu clave de acceso para continuar.';
+      const rawInput = String(inp ? inp.value : '').trim();
+      if (!rawInput) {
+        errEl.textContent = 'Pega el primer mensaje de Facebook o escribe tu clave de acceso para continuar.';
         errEl.classList.remove('hidden');
         inp && inp.focus();
         return;
@@ -784,7 +908,7 @@
 
       btn.disabled = true;
       btn.textContent = 'Verificando acceso...';
-      const res = await verifyAccessAndDecrypt(code, false);
+      const res = await verifyAccessAndDecrypt(rawInput, false);
 
       if (!res.ok) {
         if (res.hardBlock) {
@@ -813,11 +937,12 @@
       btn.disabled = false;
       btn.textContent = 'Entrar al Catálogo';
       await clearFailedAttempts();
+      const loginVia = res.viaMsg ? 'welcome_msg' : (enteredViaLink ? 'link' : 'manual');
       if (res.decrypted?.payload?.logConfig?.endpoint && res.rawMasterBytes) {
-        reportEncryptedLogin(res.code, res.ip, res.rawMasterBytes, res.decrypted.payload.logConfig.endpoint, enteredViaLink ? 'link' : 'manual');
+        reportEncryptedLogin(res.code, res.ip, res.rawMasterBytes, res.decrypted.payload.logConfig.endpoint, loginVia);
       }
       mountDecryptedStore(res.code, res.revHash, res.decrypted, res.rawMasterBytes, res.liveTasaUsdt);
-      showToast('Acceso confirmado · Bienvenido a Caracas Vap Shop');
+      showToast('Acceso confirmado (' + res.code + ') · Bienvenido a Caracas Vap Shop');
     });
   }
 
