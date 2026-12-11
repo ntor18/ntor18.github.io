@@ -4,13 +4,15 @@
   "sitePaused": false,
   "maxFailedAttempts": 5,
   "idSalt": "629c763db9f21aae6af8a2b3ab721cdd",
-  "revokedHashes": [],
+  "revokedHashes": [
+    "29cd73126f13ce2edfcf60be0144a23daaa6864923abfcd021f2e8be40d1a8a2"
+  ],
   "blockedIpHashes": [],
   "stats": {
-    "activeCodes": 2592,
-    "blockedSpamAndRevoked": 0,
+    "activeCodes": 2591,
+    "blockedSpamAndRevoked": 1,
     "blockedIps": 0
   },
-  "updatedAt": "2026-12-09T16:31:29.618Z",
+  "updatedAt": "2026-12-11T00:26:19.330Z",
   "tasaUsdt": 1131.56
 }
