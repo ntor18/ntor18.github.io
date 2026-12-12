@@ -730,7 +730,7 @@
 
   function mountDecryptedStore(code, revHash, decrypted, rawMasterBytes, liveTasaUsdt) {
     const payload = decrypted.payload || {};
-    PRODUCTOS = (Array.isArray(payload.productos) ? payload.productos : []).map((p) => {
+    PRODUCTOS = (Array.isArray(payload.productos) ? payload.productos : []).filter((p) => !p.agotado).map((p) => {
       const cat = p.cat || p.categoria || 'Otros';
       const gal = Array.isArray(p.galeria) && p.galeria.length
         ? p.galeria
