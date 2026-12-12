@@ -1213,7 +1213,7 @@
     if (!caliEl) return;
     const caliQty = Math.min(11, Math.max(6, parseInt(caliEl.value, 10) || 6));
     caliEl.value = caliQty;
-    $('caliMidTotal').textContent = fmtUsd(caliQty * 31);
+    $('caliMidTotal').textContent = fmtUsd(caliQty === 9 ? 150 : caliQty * 31);
 
     let units = 0;
     let totalUsd = 0;
@@ -1685,7 +1685,7 @@
       if (e.target === $('photoLightbox')) closePhotoLightbox();
     });
 
-    // Combos Mayoristas Directos (Death Row 6x $250, Cali 10-Pack / Medio Mayor, Cali 12x $276)
+    // Combos Mayoristas Directos (Death Row 6x $250, Cali 10-Pack / Medio Mayor, Cali 12x $200)
     $('btnAddWhDeathRow6')?.addEventListener('click', () => {
       addToCart({
         key: 'wh_deathrow_6pack',
@@ -1702,8 +1702,8 @@
       addToCart({
         key: 'wh_cali_12pack',
         nombre: '[MAYOR] Lote Cali UL20000 (12 uds)',
-        variante: 'Sabores surtidos ($23 c/u · 12 uds)',
-        precioUnit: 276,
+        variante: 'Sabores surtidos ($16.67 c/u · 12 uds)',
+        precioUnit: 200,
         cantidad: 1,
         img: 'img/wh_cali_boxes5.jpg'
       });
@@ -1779,14 +1779,14 @@
       const isBox9 = qty === 9;
       addToCart({
         key: 'wh_cali_mid_' + qty + (isBox6 ? '_' + selectedCali6Flavor : ''),
-        nombre: '[MAYOR] Cali UL20000 (' + qty + ' uds)',
+        nombre: isBox9 ? '[MAYOR] Caja Cali UL20000 (9 uds)' : '[MAYOR] Cali UL20000 (' + qty + ' uds)',
         variante: isBox6
           ? 'Caja 6 uds (6PCS/PACK) · ' + selectedCali6Flavor + ' ($31 c/u)'
           : isBox9
-            ? 'Caja completa 9 uds surtidas ($31 c/u)'
+            ? 'Caja display surtida 9 uds (Oferta 24h $150)'
             : 'Sabores surtidos ($31 c/u)',
-        precioUnit: 31,
-        cantidad: qty,
+        precioUnit: isBox9 ? 150 : 31,
+        cantidad: isBox9 ? 1 : qty,
         img: isBox9 ? 'img/wh_cali_box1.jpg' : selectedCali6Img
       });
       openCart();
