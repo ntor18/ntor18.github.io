@@ -1503,9 +1503,9 @@
 
       async function archiveLogsToPrivateRepo(reason) {
         if (!privState) return;
-        loginLogs = loginLogs.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); }).slice(0, 2500);
-        waContacts = waContacts.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); }).slice(0, 2500);
-        webActions = webActions.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); }).slice(0, 4000);
+        loginLogs = loginLogs.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); }).slice(0, 1500);
+        waContacts = waContacts.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); }).slice(0, 1500);
+        webActions = webActions.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); }).slice(0, 1500);
         try {
           const body = JSON.stringify({
             version: 4,
@@ -1516,7 +1516,7 @@
             unifiedClients: unifiedClientsSnapshot || [],
             clientDirectory: clientDirectory || {},
             updatedAt: new Date().toISOString()
-          }, null, 2) + '\n';
+          });
           logsSha = await ghPutFile(PRIV_REPO, 'login-logs.json', logsSha, body, reason || 'Archive live analytics & client DB');
           dirtyUnsaved = 0;
         } catch (_e) {}
