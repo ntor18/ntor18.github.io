@@ -233,7 +233,8 @@
 
       <!-- PESTAÑAS DE NAVEGACIÓN -->
       <div class="nav-tabs" role="tablist">
-        <button type="button" class="nav-tab active" data-tab="live">🟢 Monitor en Vivo y Acciones</button>
+        <button type="button" class="nav-tab active" data-tab="invite">⚡ Invitar Clientes (Enlaces Únicos)</button>
+        <button type="button" class="nav-tab" data-tab="live">🟢 Monitor en Vivo y Acciones</button>
         <button type="button" class="nav-tab" data-tab="clients">🗂️ Base de Datos de Clientes</button>
         <button type="button" class="nav-tab" data-tab="logins">🔐 Inicios de Sesión y WhatsApp</button>
         <button type="button" class="nav-tab" data-tab="security">🛡️ Claves, IPs y Enlaces</button>
@@ -241,9 +242,166 @@
       </div>
 
       <!-- ========================================================= -->
+      <!-- TAB 0: INVITADOR DE CLIENTES NUEVOS CON ENLACES ÚNICOS     -->
+      <!-- ========================================================= -->
+      <div id="tab-invite" class="tab-pane">
+        <div class="grid-2">
+          <!-- GENERADOR EN 1 CLIC -->
+          <section class="card">
+            <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+              <div>
+                <h2 style="margin-bottom:3px;">⚡ Nuevo Cliente — Crear Enlace Único e Invitación</h2>
+                <p style="margin-bottom:8px;">En 1 clic genera un enlace único irrepetible (<code>caracasvapshop.cc.cd/?k=ENC-XXXXXX</code>), lo cifra y activa en vivo en la bóveda, y copia la invitación lista para enviar. El cliente solo toca el enlace y entra directo sin pedirle clave aparte.</p>
+              </div>
+            </div>
+
+            <div style="margin-bottom:11px;">
+              <label for="invClientName">Nombre o Alias del cliente <span style="font-weight:400;color:var(--muted);">(opcional — ej. Facebook / Instagram)</span></label>
+              <input type="text" id="invClientName" placeholder="Ej: Carlos Pérez (personaliza el saludo y lo guarda en la BD)" autocomplete="off" />
+            </div>
+
+            <div class="grid-2" style="gap:10px;margin-bottom:11px;">
+              <div>
+                <label for="invFormatSelect">Estilo de invitación</label>
+                <select id="invFormatSelect">
+                  <option value="fb" selected>📘 Invitación completa (FB / IG)</option>
+                  <option value="corto">⚡ Mensaje corto con enlace único</option>
+                  <option value="solo_link">🔗 Solo el enlace único directo</option>
+                </select>
+              </div>
+              <div>
+                <label for="invBatchQty">Cantidad a generar</label>
+                <select id="invBatchQty">
+                  <option value="1" selected>1 cliente nuevo (copia inmediata)</option>
+                  <option value="5">Lote de 5 enlaces únicos</option>
+                  <option value="10">Lote de 10 enlaces únicos</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row" style="justify-content:space-between;margin-bottom:12px;gap:12px;">
+              <div style="flex:1;min-width:170px;">
+                <label for="invVariantSelect" style="margin-bottom:4px;">Variante anti-filtro (Meta)</label>
+                <select id="invVariantSelect">
+                  <option value="0">Variante 1 — Completa y natural</option>
+                  <option value="1">Variante 2 — Ágil y conversacional</option>
+                  <option value="2">Variante 3 — Directa al grano</option>
+                </select>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;padding-top:16px;">
+                <label style="display:flex;align-items:center;gap:7px;margin:0;cursor:pointer;font-weight:600;font-size:12.2px;">
+                  <input type="checkbox" id="invAutoRotate" checked /> ↻ Rotar variante en cada cliente
+                </label>
+                <label style="display:flex;align-items:center;gap:7px;margin:0;cursor:pointer;font-weight:600;font-size:12.2px;">
+                  <input type="checkbox" id="invClearNameAfter" checked /> ✨ Limpiar nombre tras generar
+                </label>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-primary" id="btnGenerateUniqueInvite" style="width:100%;padding:13px 16px;font-size:14.5px;box-shadow:0 6px 20px rgba(0,229,255,.18);">
+              ⚡ Generar Enlace Único, Activar en Web y Copiar Invitación
+            </button>
+
+            <div id="invActivationBadge" class="check-result" style="margin-top:11px;font-size:12.5px;"></div>
+            <div id="invRetryWrap" class="hidden" style="margin-top:8px;">
+              <button type="button" class="btn btn-danger btn-sm" id="btnRetryPendingInvites">🔄 Reintentar activación en bóveda</button>
+            </div>
+
+            <details style="margin-top:14px;border-top:1px solid var(--border);padding-top:11px;">
+              <summary style="cursor:pointer;font-size:12.3px;font-weight:700;color:var(--soft);user-select:none;">✏️ Personalizar textos de invitación (usa <code>{LINK}</code> donde va el enlace único)</summary>
+              <div style="margin-top:10px;display:flex;flex-direction:column;gap:9px;">
+                <div>
+                  <label for="tplVar1" style="font-size:11.5px;">Variante 1 (Facebook / IG)</label>
+                  <textarea id="tplVar1" style="min-height:76px;font-family:'Segoe UI',system-ui,sans-serif;font-size:12.2px;"></textarea>
+                </div>
+                <div>
+                  <label for="tplVar2" style="font-size:11.5px;">Variante 2 (Facebook / IG)</label>
+                  <textarea id="tplVar2" style="min-height:76px;font-family:'Segoe UI',system-ui,sans-serif;font-size:12.2px;"></textarea>
+                </div>
+                <div>
+                  <label for="tplVar3" style="font-size:11.5px;">Variante 3 (Facebook / IG)</label>
+                  <textarea id="tplVar3" style="min-height:76px;font-family:'Segoe UI',system-ui,sans-serif;font-size:12.2px;"></textarea>
+                </div>
+                <div>
+                  <label for="tplShort" style="font-size:11.5px;">Mensaje corto directo</label>
+                  <textarea id="tplShort" style="min-height:62px;font-family:'Segoe UI',system-ui,sans-serif;font-size:12.2px;"></textarea>
+                </div>
+                <div class="row" style="justify-content:space-between;">
+                  <button type="button" class="btn btn-ok btn-sm" id="btnSaveInviteTemplates">💾 Guardar plantillas en bóveda</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnResetInviteTemplates">↺ Restaurar originales</button>
+                </div>
+              </div>
+            </details>
+          </section>
+
+          <!-- VISTA PREVIA Y COPIA RÁPIDA -->
+          <section class="card" style="display:flex;flex-direction:column;">
+            <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+              <div>
+                <h2 style="margin-bottom:2px;">📋 Invitación Lista para Enviar</h2>
+                <p id="invPreviewSubtitle" style="margin-bottom:0;">Pulsa el botón para crear un enlace único nuevo y copiar la invitación automáticamente.</p>
+              </div>
+              <span id="invCurrentCodeTag" class="tag tag-view" style="font-size:12px;padding:4px 10px;">Sin generar aún</span>
+            </div>
+
+            <div id="invDirectUrlBar" style="background:var(--elev);border:1px solid var(--border);border-radius:10px;padding:8px 11px;margin-bottom:10px;font-family:Consolas,monospace;font-size:12.2px;color:var(--cyan);word-break:break-all;">
+              https://caracasvapshop.cc.cd/?k=ENC-XXXXXX
+            </div>
+
+            <textarea id="invOutputText" style="flex:1;min-height:220px;font-family:'Segoe UI',system-ui,sans-serif;font-size:13.4px;line-height:1.5;" placeholder="Aquí aparecerá tu invitación lista con el enlace directo único del cliente..."></textarea>
+
+            <div class="row" style="margin-top:11px;gap:8px;">
+              <button type="button" class="btn btn-ok" id="btnCopyInviteMsg">📋 Copiar Invitación</button>
+              <button type="button" class="btn btn-primary" id="btnCopyOnlyUniqueLink">🔗 Copiar Solo Enlace Único</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnCycleInviteVariant" title="Cambia la redacción manteniendo el mismo enlace único">↻ Otra redacción</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnNativeShareInvite" title="Compartir desde el celular">📲 Compartir</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- HISTORIAL EN TIEMPO REAL DE ENLACES ÚNICOS GENERADOS -->
+        <section class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+            <div>
+              <h2 style="margin-bottom:2px;">📜 Enlaces Únicos Generados — Seguimiento en Vivo</h2>
+              <p style="margin-bottom:0;">Cada enlace único que generas queda registrado aquí y te muestra al instante cuando el cliente lo abre, qué productos ve o si está conectado ahora mismo.</p>
+            </div>
+            <span id="invHistoryCountBadge" class="tag tag-login" style="font-size:12px;padding:4px 10px;">0 enlaces</span>
+          </div>
+
+          <div class="row" style="justify-content:space-between;gap:10px;margin-top:8px;">
+            <input type="text" id="invHistorySearch" placeholder="Buscar por código ENC-..., nombre del cliente o teléfono..." style="flex:1;min-width:230px;" />
+            <div class="chip-bar" id="invHistoryFilterChips" style="margin:0;">
+              <button type="button" class="chip active" data-inv-filter="all">Todos</button>
+              <button type="button" class="chip" data-inv-filter="live">🟢 En Vivo</button>
+              <button type="button" class="chip" data-inv-filter="entered">✅ Ya entraron</button>
+              <button type="button" class="chip" data-inv-filter="pending">⏳ Esperando clic</button>
+            </div>
+          </div>
+
+          <div class="log-table-wrap">
+            <table class="log-tbl">
+              <thead>
+                <tr>
+                  <th>Enlace / Código</th>
+                  <th>Cliente (Nombre / WhatsApp)</th>
+                  <th>Estado en la Web</th>
+                  <th>Creado</th>
+                  <th>Acciones Rápidas</th>
+                </tr>
+              </thead>
+              <tbody id="invHistoryTbody">
+                <tr><td colspan="5" style="color:var(--muted);text-align:center;padding:18px;">Aún no has generado enlaces únicos desde este panel.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- ========================================================= -->
       <!-- TAB 1: MONITOR EN VIVO Y MEDIDOR DE ACCIONES              -->
       <!-- ========================================================= -->
-      <div id="tab-live" class="tab-pane">
+      <div id="tab-live" class="tab-pane hidden">
         <div class="row" style="justify-content:space-between;margin-bottom:12px;">
           <div style="font-size:12.5px;color:var(--muted);">
             Stream cifrado AES-256-GCM en tiempo real. Cada visita, búsqueda, producto visto, carrito, copia de pago y pedido aparece al instante.
@@ -602,7 +760,17 @@
       const OWNER = 'ntor18';
       const PUB_REPO = 'ntor18.github.io';
       const PRIV_REPO = 'cvs-vault-keys';
+      const PUBLIC_BASE_URL = 'https://caracasvapshop.cc.cd';
       const LIVE_WINDOW_MS = 100000;
+
+      const DEFAULT_INVITE_TEMPLATES = {
+        fb: [
+          '¡Hola! Ya te habilitamos tu enlace único de acceso directo a nuestro catálogo web actualizado con fotos reales, disponibilidad al día y precios en USDT y Bs:\n\n{LINK}\n\nSolo toca el enlace y entras directo sin escribir claves. Adentro puedes ver todos los equipos y opciones disponibles, armar tu pedido y pulsar el botón de WhatsApp de la página para confirmarlo, pasarte los datos de pago y coordinar tu delivery hoy en Caracas o envío nacional por MRW/Zoom.',
+          '¡Buenas! Aquí tienes tu enlace personal para entrar directo a nuestra página web con todo el inventario disponible hoy y precios actualizados:\n\n{LINK}\n\nToca el link para abrir el catálogo de una vez. Cuando elijas lo que te gusta, armas tu pedido ahí mismo y le das al botón de WhatsApp dentro de la web para enviarnos el resumen, pasarte los datos de pago y despacharte hoy en Caracas o por MRW/Zoom.',
+          '¡Hola! Te dejo tu acceso único directo a nuestro catálogo oficial actualizado (entras de una vez tocando el enlace):\n\n{LINK}\n\nAhí ves todo el stock real con precios en USDT y Bolívares, armas tu pedido en segundos y desde el botón de WhatsApp de la página nos escribes para pasarte los datos de pago y coordinar tu entrega.'
+        ],
+        corto: '¡Hola! Entra directo a nuestro catálogo actualizado desde tu enlace único personal:\n{LINK}\n\nAdentro armas tu pedido y pulsas el botón de WhatsApp de la página para confirmarlo y pasarte los datos de pago.'
+      };
 
       let token = '';
       let accessSha = '';
@@ -628,7 +796,18 @@
       let dirtyUnsaved = 0;
       let actionFilter = 'all';
       let clientFilter = 'all';
+      let invHistoryFilter = 'all';
       let activeDossierCode = '';
+      let lastGeneratedBatch = [];
+      let pendingUnactivatedBatch = [];
+      let isGeneratingInvite = false;
+
+      function viaLabel(v) {
+        if (v === 'link') return '🔗 Enlace Único';
+        if (v === 'session') return '⚡ Sesión Directa';
+        if (v === 'welcome_msg') return '📩 Mensaje FB';
+        return 'Manual';
+      }
 
       function $(id) { return document.getElementById(id); }
 
@@ -1025,7 +1204,7 @@
             kind: 'login',
             cls: 'tag-login',
             label: '🔑 Inicio de sesión',
-            text: 'Vía ' + (ev.via === 'link' ? 'Enlace ?k=' : 'Manual') + (ev.screen ? ' · Pantalla ' + ev.screen : ''),
+            text: 'Vía ' + viaLabel(ev.via) + (ev.screen ? ' · Pantalla ' + ev.screen : ''),
             ip: ev.ip || '',
             device: ev.device || ''
           });
@@ -1086,6 +1265,24 @@
             ip: act.ip || '',
             device: act.device || ''
           });
+        }
+
+        // 2.5) Sembrar invitaciones con enlace único generadas desde /admin.html (incluso antes de que el cliente abra su enlace)
+        const adminInvList = (privState && Array.isArray(privState.adminInvites)) ? privState.adminInvites : [];
+        for (const inv of adminInvList) {
+          if (!inv || !inv.code) continue;
+          const nc = normalizeCode(inv.code);
+          if (!nc) continue;
+          const cli = getCli(nc);
+          cli.codes.add(nc);
+          if (inv.name) {
+            cli.fbNames.add(inv.name);
+            cli.aliases.add(inv.name);
+          }
+          if (!cli.estadoCodigo || cli.estadoCodigo === '—') {
+            cli.estadoCodigo = cli.entroWeb ? 'Agendado' : 'Invitado (Enlace Único)';
+          }
+          if (inv.ts) touchTime(cli, inv.ts);
         }
 
         // 3) Complementar con clientDirectory por código (garantizando nombres WA + FB aunque falte snapshot)
@@ -1193,7 +1390,7 @@
           unified.push({ ts: a.ts, code: a.code, type: a.action, cls: m.cls, label: m.label, text: m.text, ip: a.ip, device: a.device });
         }
         for (const l of loginLogs) {
-          unified.push({ ts: l.ts, code: l.code, type: 'login', cls: 'tag-login', label: '🔑 Inicio sesión', text: 'Vía ' + (l.via === 'link' ? 'Enlace ?k=' : 'Manual') + (l.screen ? ' · ' + l.screen : ''), ip: l.ip, device: l.device });
+          unified.push({ ts: l.ts, code: l.code, type: 'login', cls: 'tag-login', label: '🔑 Inicio sesión', text: 'Vía ' + viaLabel(l.via) + (l.screen ? ' · ' + l.screen : ''), ip: l.ip, device: l.device });
         }
         for (const w of waContacts) {
           unified.push({ ts: w.ts, code: w.code, type: 'wa_contact', cls: 'tag-wa', label: '💬 Botón WA', text: (w.phone || '') + (w.alias ? ' (' + w.alias + ')' : '') + (w.note ? ' — ' + w.note : ''), ip: w.ip, device: w.device });
@@ -1442,7 +1639,7 @@
             '<td>' + esc(dt) + '</td>' +
             '<td>' + esc(ev.ip || '—') + (isIpBlk ? ' <span style="color:#fca5a5;font-size:11px;">(BLOQ)</span>' : '') + '</td>' +
             '<td>' + esc(ev.device || '—') + (ev.screen ? ' <small style="color:var(--muted);">(' + esc(ev.screen) + ')</small>' : '') + '</td>' +
-            '<td>' + (ev.via === 'link' ? 'Enlace ?k=' : 'Manual') + '</td>' +
+            '<td>' + esc(viaLabel(ev.via)) + '</td>' +
             '<td><strong>' + (countByCode[ev.code] || 1) + 'x</strong></td>' +
             '<td>' +
             '<button type="button" class="btn btn-ghost btn-sm" data-open-dossier="' + esc(ev.code) + '">📂</button> ' +
@@ -1499,6 +1696,7 @@
         renderClientDatabase();
         renderLoginLogs();
         renderWaContacts();
+        renderInviteHistory();
       }
 
       async function archiveLogsToPrivateRepo(reason) {
@@ -1630,9 +1828,22 @@
         accessSha = a.sha; accessCfg = a.json;
         vaultSha = v.sha; vaultObj = v.json;
         logCryptoKeyCache = null;
+        syncInviteTemplateInputs();
         renderPanel();
         await syncLoginLogs(true);
         startLiveEventStream();
+      }
+
+      async function pullFreshCoreShas() {
+        const [p, a, v] = await Promise.all([
+          ghGetFile(PRIV_REPO, 'vault-admin-state.json'),
+          ghGetFile(PUB_REPO, 'access-control.json'),
+          ghGetFile(PUB_REPO, 'vault.enc.json')
+        ]);
+        privSha = p.sha;
+        accessSha = a.sha;
+        vaultSha = v.sha;
+        return { p: p.json, a: a.json, v: v.json };
       }
 
       async function persistAll(msg, saveVault) {
@@ -1941,6 +2152,8 @@
 
       async function revokeCodesList(codes) {
         if (!codes.length) return;
+        const fresh = await pullFreshCoreShas();
+        privState = fresh.p; accessCfg = fresh.a; vaultObj = fresh.v;
         for (const c of codes) {
           const revH = await codeRevHash(c);
           const lid = await codeLookupId(c);
@@ -1955,6 +2168,8 @@
       async function authorizeCodesList(codes) {
         if (!codes.length) return;
         showStatus('Cifrando ' + codes.length + ' clave(s) con PBKDF2-SHA256...', false);
+        const fresh = await pullFreshCoreShas();
+        privState = fresh.p; accessCfg = fresh.a; vaultObj = fresh.v;
         for (const c of codes) {
           const revH = await codeRevHash(c);
           const lid = await codeLookupId(c);
@@ -1968,6 +2183,500 @@
         }
         await persistAll('Admin: authorize ' + codes.length + ' code(s)', true);
       }
+
+      // ===== GENERADOR DE INVITACIONES CON ENLACE ÚNICO DIRECTO =====
+      function copyTextReliable(text) {
+        const val = String(text || '');
+        if (!val) return Promise.resolve(false);
+        let okSync = false;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = val;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, val.length);
+          okSync = Boolean(document.execCommand && document.execCommand('copy'));
+          document.body.removeChild(ta);
+        } catch (_e) {}
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(val).then(function () { return true; }).catch(function () { return okSync; });
+        }
+        return Promise.resolve(okSync);
+      }
+
+      function getActiveInviteTemplates() {
+        const custom = (privState && privState.inviteTemplates && typeof privState.inviteTemplates === 'object') ? privState.inviteTemplates : null;
+        const fbArr = (custom && Array.isArray(custom.fb) && custom.fb.length === 3 && custom.fb.every(function (x) { return String(x || '').trim().length > 10; }))
+          ? custom.fb
+          : DEFAULT_INVITE_TEMPLATES.fb;
+        const cortoTxt = (custom && typeof custom.corto === 'string' && custom.corto.trim().length > 10)
+          ? custom.corto
+          : DEFAULT_INVITE_TEMPLATES.corto;
+        return { fb: fbArr.slice(), corto: cortoTxt };
+      }
+
+      function syncInviteTemplateInputs() {
+        const tpls = getActiveInviteTemplates();
+        if ($('tplVar1')) $('tplVar1').value = tpls.fb[0] || '';
+        if ($('tplVar2')) $('tplVar2').value = tpls.fb[1] || '';
+        if ($('tplVar3')) $('tplVar3').value = tpls.fb[2] || '';
+        if ($('tplShort')) $('tplShort').value = tpls.corto || '';
+      }
+
+      function buildUniqueDirectUrl(code) {
+        return PUBLIC_BASE_URL + '/?k=' + encodeURIComponent(normalizeCode(code));
+      }
+
+      function buildInviteTextForClient(code, clientName, format, variantIdx) {
+        const link = buildUniqueDirectUrl(code);
+        if (format === 'solo_link') return link;
+
+        const tpls = getActiveInviteTemplates();
+        const rawTpl = format === 'corto'
+          ? tpls.corto
+          : (tpls.fb[Math.abs(Number(variantIdx) || 0) % tpls.fb.length] || tpls.fb[0]);
+
+        let cleanName = String(clientName || '').trim().replace(/\s+/g, ' ');
+        let out = String(rawTpl || '')
+          .replace(/\{LINK\}/gi, link)
+          .replace(/\{LINK_DIRECTO\}/gi, link)
+          .replace(/\{CODIGO\}/gi, normalizeCode(code));
+
+        if (cleanName) {
+          if (/\{NOMBRE\}/i.test(out)) {
+            out = out.replace(/\{NOMBRE\}/gi, cleanName);
+          } else {
+            out = out
+              .replace(/^¡Hola!/, '¡Hola ' + cleanName + '!')
+              .replace(/^¡Buenas!/, '¡Buenas ' + cleanName + '!');
+          }
+        } else {
+          out = out.replace(/\s*\{NOMBRE\}/gi, '');
+        }
+        return out;
+      }
+
+      function collectAllKnownCodesSet() {
+        const set = new Set();
+        if (privState) {
+          (privState.manualAllowedCodes || []).forEach(function (c) { const n = normalizeCode(c); if (n) set.add(n); });
+          (privState.revokedCodes || []).forEach(function (c) { const n = normalizeCode(c); if (n) set.add(n); });
+          (privState.spamCodes || []).forEach(function (c) { const n = normalizeCode(c); if (n) set.add(n); });
+          (privState.adminInvites || []).forEach(function (it) { const n = normalizeCode(it && it.code); if (n) set.add(n); });
+        }
+        Object.keys(clientDirectory || {}).forEach(function (c) { const n = normalizeCode(c); if (n) set.add(n); });
+        clientDbMap.forEach(function (cli, k) {
+          if (k) set.add(normalizeCode(k));
+          if (cli && cli.codes) cli.codes.forEach(function (cd) { const n = normalizeCode(cd); if (n) set.add(n); });
+        });
+        loginLogs.forEach(function (ev) { const n = normalizeCode(ev && ev.code); if (n) set.add(n); });
+        waContacts.forEach(function (ev) { const n = normalizeCode(ev && ev.code); if (n) set.add(n); });
+        return set;
+      }
+
+      function generateCollisionFreeCodesSync(qty) {
+        const known = collectAllKnownCodesSet();
+        const picked = [];
+        const rnd = new Uint32Array(1);
+        let guard = 0;
+        // Rango 100000..999999: impredecible y separado del rango 000000..065535 de esteganografía local de SuperApp
+        while (picked.length < qty && guard < 20000) {
+          guard++;
+          crypto.getRandomValues(rnd);
+          const num = 100000 + (rnd[0] % 900000);
+          const cand = 'ENC-' + String(num);
+          if (!known.has(cand)) {
+            known.add(cand);
+            picked.push(cand);
+          }
+        }
+        return picked;
+      }
+
+      function setInviteActivationStatus(msg, cls, showRetry) {
+        const badge = $('invActivationBadge');
+        if (badge) {
+          badge.textContent = msg;
+          badge.className = 'check-result show ' + (cls || 'active');
+        }
+        const rw = $('invRetryWrap');
+        if (rw) rw.classList.toggle('hidden', !showRetry);
+      }
+
+      async function activateGeneratedInvitesOnVault(batchItems) {
+        if (!batchItems || !batchItems.length) return;
+        const fresh = await pullFreshCoreShas();
+        const nextPriv = fresh.p;
+        const nextAccess = fresh.a;
+        const nextVault = fresh.v;
+        if (!nextVault.keys) nextVault.keys = {};
+        if (!Array.isArray(nextPriv.manualAllowedCodes)) nextPriv.manualAllowedCodes = [];
+        if (!Array.isArray(nextPriv.adminInvites)) nextPriv.adminInvites = [];
+        if (!Array.isArray(nextPriv.revokedCodes)) nextPriv.revokedCodes = [];
+        if (!Array.isArray(nextAccess.revokedHashes)) nextAccess.revokedHashes = [];
+
+        privState = nextPriv;
+        accessCfg = nextAccess;
+        vaultObj = nextVault;
+
+        let anyNamed = false;
+        for (const item of batchItems) {
+          let code = normalizeCode(item.code);
+          let lid = await codeLookupId(code);
+          // Ultra-safe verification: in the 1-in-a-million case lid already exists in vault.enc.json, re-roll cleanly
+          let safetyTries = 0;
+          while (vaultObj.keys[lid] && !nextPriv.adminInvites.some(function (x) { return normalizeCode(x.code) === code; }) && safetyTries < 8) {
+            safetyTries++;
+            code = generateCollisionFreeCodesSync(1)[0];
+            item.code = code;
+            lid = await codeLookupId(code);
+          }
+          const revH = await codeRevHash(code);
+          const wrapped = await wrapMasterKeyBrowser(code);
+          vaultObj.keys[lid] = wrapped;
+          accessCfg.revokedHashes = accessCfg.revokedHashes.filter(function (h) { return h !== revH; });
+          privState.revokedCodes = privState.revokedCodes.filter(function (x) { return x !== code; });
+          if (!privState.manualAllowedCodes.includes(code)) {
+            privState.manualAllowedCodes.push(code);
+          }
+          privState.adminInvites = privState.adminInvites.filter(function (x) { return normalizeCode(x && x.code) !== code; });
+          privState.adminInvites.unshift({
+            code: code,
+            name: item.name || '',
+            format: item.format || 'fb',
+            variant: Number(item.variant) || 0,
+            ts: item.ts || new Date().toISOString()
+          });
+          if (item.name) anyNamed = true;
+        }
+        privState.adminInvites = privState.adminInvites.slice(0, 600);
+
+        await persistAll(
+          'Admin invite: +' + batchItems.length + ' unique direct link(s) (' + batchItems.map(function (b) { return b.code; }).join(', ') + ')',
+          true
+        );
+
+        // Si se indicó nombre del cliente, guardarlo también en clientDirectory de login-logs.json
+        if (anyNamed) {
+          try {
+            try {
+              const lf = await ghGetFile(PRIV_REPO, 'login-logs.json');
+              logsSha = lf.sha;
+              if (lf.json && lf.json.clientDirectory && typeof lf.json.clientDirectory === 'object') {
+                clientDirectory = Object.assign({}, lf.json.clientDirectory, clientDirectory || {});
+              }
+            } catch (_e) {}
+            for (const item of batchItems) {
+              if (!item.name) continue;
+              const prevDir = clientDirectory[item.code] || {};
+              const fbSet = new Set([].concat(prevDir.fbNames || [], [item.name]).filter(Boolean));
+              const nmSet = new Set([].concat(prevDir.names || [], prevDir.name ? [prevDir.name] : [], [item.name]).filter(Boolean));
+              clientDirectory[item.code] = Object.assign({}, prevDir, {
+                name: prevDir.name || item.name,
+                names: Array.from(nmSet),
+                fbNames: Array.from(fbSet),
+                invitedAt: item.ts
+              });
+            }
+            await archiveLogsToPrivateRepo('Admin invite: register client name(s) in unified directory');
+            renderAllDataViews();
+          } catch (_e) {}
+        }
+      }
+
+      function renderGeneratedBatchPreview(batchItems) {
+        if (!batchItems || !batchItems.length) return;
+        const first = batchItems[0];
+        if (batchItems.length === 1) {
+          $('invCurrentCodeTag').textContent = '🔑 ' + first.code;
+          $('invDirectUrlBar').textContent = buildUniqueDirectUrl(first.code);
+          $('invPreviewSubtitle').textContent = (first.name ? ('Cliente: ' + first.name + ' · ') : '') + 'Enlace único directo listo para enviar';
+          $('invOutputText').value = buildInviteTextForClient(first.code, first.name, first.format, first.variant);
+        } else {
+          $('invCurrentCodeTag').textContent = '📦 Lote (' + batchItems.length + ' enlaces)';
+          $('invDirectUrlBar').textContent = batchItems.map(function (b) { return b.code; }).join(' · ');
+          $('invPreviewSubtitle').textContent = batchItems.length + ' invitaciones con enlaces únicos distintos (también disponibles abajo una por una)';
+          $('invOutputText').value = batchItems.map(function (b, idx) {
+            return '=== INVITACIÓN #' + (idx + 1) + ' (' + b.code + ') ===\n' + buildInviteTextForClient(b.code, b.name, b.format, b.variant);
+          }).join('\n\n');
+        }
+      }
+
+      function renderInviteHistory() {
+        const tbody = $('invHistoryTbody');
+        if (!tbody || !privState) return;
+        const q = String($('invHistorySearch')?.value || '').trim().toLowerCase();
+        const liveCodes = new Set(getLiveSessions().map(function (u) { return u.code; }));
+        const revSet = new Set((privState.revokedCodes || []).map(normalizeCode));
+
+        // Combinar privState.adminInvites + cualquier manualAllowedCodes antiguo
+        const seen = new Set();
+        const combined = [];
+        (privState.adminInvites || []).forEach(function (inv) {
+          if (!inv || !inv.code) return;
+          const c = normalizeCode(inv.code);
+          if (!c || seen.has(c)) return;
+          seen.add(c);
+          combined.push({ code: c, name: inv.name || '', ts: inv.ts || '', format: inv.format || 'fb', variant: Number(inv.variant) || 0 });
+        });
+        (privState.manualAllowedCodes || []).slice().reverse().forEach(function (rawC) {
+          const c = normalizeCode(rawC);
+          if (!c || seen.has(c)) return;
+          seen.add(c);
+          combined.push({ code: c, name: '', ts: '', format: 'fb', variant: 0 });
+        });
+
+        const badge = $('invHistoryCountBadge');
+        if (badge) badge.textContent = combined.length + ' enlace(s) único(s)';
+
+        const filtered = combined.filter(function (row) {
+          const cli = clientDbMap.get(row.code);
+          const isLive = liveCodes.has(row.code);
+          const entered = Boolean(cli && cli.entroWeb);
+          const isRev = revSet.has(row.code);
+          if (invHistoryFilter === 'live' && !isLive) return false;
+          if (invHistoryFilter === 'entered' && !entered) return false;
+          if (invHistoryFilter === 'pending' && (entered || isRev)) return false;
+          if (q) {
+            const names = cli ? Array.from(cli.aliases).join(' ') : '';
+            const phones = cli ? Array.from(cli.phones).join(' ') : '';
+            const hay = (row.code + ' ' + (row.name || '') + ' ' + names + ' ' + phones).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:18px;">' +
+            (combined.length ? 'No hay enlaces únicos con ese filtro.' : 'Pulsa «Generar Enlace Único» arriba para crear tu primera invitación directa.') +
+            '</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.slice(0, 250).map(function (row) {
+          const cli = clientDbMap.get(row.code);
+          const isLive = liveCodes.has(row.code);
+          const isRev = revSet.has(row.code);
+          const entered = Boolean(cli && cli.entroWeb);
+          const allNames = [];
+          if (row.name) allNames.push(row.name);
+          if (cli && cli.aliases) {
+            cli.aliases.forEach(function (nm) {
+              if (nm && !allNames.some(function (x) { return x.toLowerCase() === nm.toLowerCase(); })) allNames.push(nm);
+            });
+          }
+          const phones = cli ? Array.from(cli.phones) : [];
+          const dt = row.ts ? new Date(row.ts).toLocaleString('es-VE') : (cli && cli.firstSeen ? new Date(cli.firstSeen).toLocaleString('es-VE') : '—');
+
+          let statusHtml = '';
+          if (isRev) {
+            statusHtml = '<span class="tag" style="background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.45);">🚫 Revocado</span>';
+          } else if (isLive) {
+            statusHtml = '<span class="tag tag-live">🟢 EN VIVO AHORA</span>';
+          } else if (entered) {
+            statusHtml = '<span class="tag tag-order">✅ Ya entró (' + Math.max(1, cli.logins || 1) + 'x)</span>';
+          } else {
+            statusHtml = '<span class="tag tag-login">⏳ Esperando clic</span>';
+          }
+          if (cli && (cli.productsViewed.size || cli.cartAdds || cli.orders)) {
+            statusHtml += '<div style="margin-top:3px;font-size:11px;color:var(--soft);">' +
+              cli.productsViewed.size + ' vistos · ' + cli.cartAdds + ' carrito · ' + cli.orders + ' ped.</div>';
+          }
+
+          return (
+            '<tr>' +
+            '<td><code>' + esc(row.code) + '</code><div style="font-size:10.8px;color:var(--muted);">/?k=' + esc(row.code) + '</div></td>' +
+            '<td>' +
+            (allNames.length ? '<div style="font-weight:700;">' + esc(allNames.join(' · ')) + '</div>' : '<span style="color:var(--muted);font-size:11.5px;">Sin nombre asignado</span>') +
+            (phones.length ? '<div style="color:#6ee7b7;font-size:11.5px;font-weight:700;">' + esc(phones.join(' · ')) + '</div>' : '') +
+            '</td>' +
+            '<td>' + statusHtml + '</td>' +
+            '<td style="font-size:11.5px;color:var(--muted);white-space:nowrap;">' + esc(dt) + '</td>' +
+            '<td style="white-space:nowrap;">' +
+            '<button type="button" class="btn btn-ok btn-sm" data-copy-inv-code="' + esc(row.code) + '" data-copy-inv-name="' + esc(allNames[0] || '') + '">📋 Invitación</button> ' +
+            '<button type="button" class="btn btn-primary btn-sm" data-copy-link-code="' + esc(row.code) + '">🔗 Link</button> ' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-open-dossier="' + esc(row.code) + '">📂</button> ' +
+            (!isRev ? '<button type="button" class="btn btn-danger btn-sm" data-revoke-one="' + esc(row.code) + '">🚫</button>' : '<button type="button" class="btn btn-ghost btn-sm" data-unrevoke="' + esc(row.code) + '">Activar</button>') +
+            '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      $('btnGenerateUniqueInvite')?.addEventListener('click', async function () {
+        if (isGeneratingInvite || !privState || !vaultObj) return;
+        const btn = $('btnGenerateUniqueInvite');
+        const qty = Math.max(1, Math.min(20, parseInt($('invBatchQty')?.value || '1', 10) || 1));
+        const format = $('invFormatSelect')?.value || 'fb';
+        const baseVariant = parseInt($('invVariantSelect')?.value || '0', 10) || 0;
+        const autoRotate = Boolean($('invAutoRotate')?.checked);
+        const clearNameAfter = Boolean($('invClearNameAfter')?.checked);
+        const clientName = qty === 1 ? String($('invClientName')?.value || '').trim() : '';
+
+        const codes = generateCollisionFreeCodesSync(qty);
+        if (!codes.length) return showStatus('No se pudo generar un código único.', true);
+
+        const nowIso = new Date().toISOString();
+        const batchItems = codes.map(function (c, i) {
+          return {
+            code: c,
+            name: clientName,
+            format: format,
+            variant: autoRotate ? ((baseVariant + i) % 3) : baseVariant,
+            ts: nowIso
+          };
+        });
+
+        if (autoRotate && $('invVariantSelect')) {
+          $('invVariantSelect').value = String((baseVariant + qty) % 3);
+        }
+        if (clearNameAfter && qty === 1 && $('invClientName')) {
+          $('invClientName').value = '';
+        }
+
+        lastGeneratedBatch = batchItems;
+        renderGeneratedBatchPreview(batchItems);
+
+        // Copia inmediata dentro del gesto del usuario (compatible con Safari iOS, Android y PC)
+        const copiedNow = await copyTextReliable($('invOutputText').value);
+
+        isGeneratingInvite = true;
+        btn.disabled = true;
+        const origBtnTxt = btn.textContent;
+        btn.textContent = '⏳ Cifrando y activando en la web...';
+        setInviteActivationStatus(
+          (copiedNow ? '📋 Invitación copiada al portapapeles · ' : '') + '⏳ Activando ' + codes.join(', ') + ' en la bóveda web...',
+          'missing',
+          false
+        );
+
+        try {
+          pendingUnactivatedBatch = batchItems;
+          await activateGeneratedInvitesOnVault(batchItems);
+          pendingUnactivatedBatch = [];
+          // Si por colisión extrema se reasignó algún código, refrescar texto y copiar
+          renderGeneratedBatchPreview(batchItems);
+          setInviteActivationStatus(
+            '✅ ' + (batchItems.length === 1 ? ('Enlace único ' + batchItems[0].code + ' ACTIVO EN VIVO') : (batchItems.length + ' enlaces únicos ACTIVOS EN VIVO')) +
+            (copiedNow ? ' y copiado al portapapeles — ya puedes pegarlo al cliente.' : ' — pulsa «Copiar Invitación» a la derecha.'),
+            'active',
+            false
+          );
+        } catch (err) {
+          setInviteActivationStatus(
+            '⚠️ Se copió el mensaje pero falló la conexión al activar en GitHub (' + err.message + '). Pulsa «Reintentar activación» antes de enviarlo.',
+            'blocked',
+            true
+          );
+          showStatus(err.message, true);
+        } finally {
+          isGeneratingInvite = false;
+          btn.disabled = false;
+          btn.textContent = origBtnTxt;
+        }
+      });
+
+      $('btnRetryPendingInvites')?.addEventListener('click', async function () {
+        if (!pendingUnactivatedBatch.length || isGeneratingInvite) return;
+        isGeneratingInvite = true;
+        setInviteActivationStatus('⏳ Reintentando activación en la bóveda web...', 'missing', false);
+        try {
+          await activateGeneratedInvitesOnVault(pendingUnactivatedBatch);
+          const doneCodes = pendingUnactivatedBatch.map(function (b) { return b.code; }).join(', ');
+          pendingUnactivatedBatch = [];
+          setInviteActivationStatus('✅ Activación completada en vivo para: ' + doneCodes, 'active', false);
+        } catch (err) {
+          setInviteActivationStatus('⚠️ Sigue fallando la conexión: ' + err.message, 'blocked', true);
+        } finally {
+          isGeneratingInvite = false;
+        }
+      });
+
+      $('btnCopyInviteMsg')?.addEventListener('click', async function () {
+        const txt = String($('invOutputText')?.value || '').trim();
+        if (!txt) return showStatus('Genera una invitación primero.', true);
+        const ok = await copyTextReliable(txt);
+        showStatus(ok ? '📋 Invitación copiada al portapapeles.' : 'Selecciona el texto y cópialo manualmente.', !ok);
+      });
+
+      $('btnCopyOnlyUniqueLink')?.addEventListener('click', async function () {
+        if (!lastGeneratedBatch.length) return showStatus('Genera un enlace único primero.', true);
+        const links = lastGeneratedBatch.map(function (b) { return buildUniqueDirectUrl(b.code); }).join('\n');
+        const ok = await copyTextReliable(links);
+        showStatus(ok ? ('🔗 Enlace único copiado: ' + links) : links, false);
+      });
+
+      $('btnCycleInviteVariant')?.addEventListener('click', async function () {
+        if (!lastGeneratedBatch.length) return showStatus('Genera un enlace único primero.', true);
+        lastGeneratedBatch.forEach(function (b) {
+          b.format = $('invFormatSelect')?.value || 'fb';
+          b.variant = ((Number(b.variant) || 0) + 1) % 3;
+        });
+        if ($('invVariantSelect')) $('invVariantSelect').value = String(lastGeneratedBatch[0].variant);
+        renderGeneratedBatchPreview(lastGeneratedBatch);
+        await copyTextReliable($('invOutputText').value);
+        showStatus('↻ Redacción cambiada (mismo enlace único ' + lastGeneratedBatch[0].code + ') y copiada.', false);
+      });
+
+      $('btnNativeShareInvite')?.addEventListener('click', async function () {
+        const txt = String($('invOutputText')?.value || '').trim();
+        if (!txt) return showStatus('Genera una invitación primero.', true);
+        if (navigator.share) {
+          try { await navigator.share({ text: txt }); return; } catch (_e) {}
+        }
+        await copyTextReliable(txt);
+        showStatus('📋 Invitación copiada al portapapeles para compartir.', false);
+      });
+
+      $('btnSaveInviteTemplates')?.addEventListener('click', async function () {
+        if (!privState) return;
+        const v1 = String($('tplVar1')?.value || '').trim();
+        const v2 = String($('tplVar2')?.value || '').trim();
+        const v3 = String($('tplVar3')?.value || '').trim();
+        const vs = String($('tplShort')?.value || '').trim();
+        if (!v1.includes('{LINK}') || !v2.includes('{LINK}') || !v3.includes('{LINK}') || !vs.includes('{LINK}')) {
+          return showStatus('Todas las plantillas deben incluir {LINK} para insertar el enlace único del cliente.', true);
+        }
+        try {
+          const fresh = await pullFreshCoreShas();
+          privState = fresh.p; accessCfg = fresh.a; vaultObj = fresh.v;
+          privState.inviteTemplates = { fb: [v1, v2, v3], corto: vs };
+          await persistAll('Admin: update custom invite templates', false);
+          if (lastGeneratedBatch.length) renderGeneratedBatchPreview(lastGeneratedBatch);
+          showStatus('✅ Plantillas de invitación guardadas en tu bóveda privada.', false);
+        } catch (err) {
+          showStatus(err.message, true);
+        }
+      });
+
+      $('btnResetInviteTemplates')?.addEventListener('click', async function () {
+        if (!privState) return;
+        try {
+          const fresh = await pullFreshCoreShas();
+          privState = fresh.p; accessCfg = fresh.a; vaultObj = fresh.v;
+          delete privState.inviteTemplates;
+          syncInviteTemplateInputs();
+          await persistAll('Admin: reset invite templates to default', false);
+          if (lastGeneratedBatch.length) renderGeneratedBatchPreview(lastGeneratedBatch);
+          showStatus('↺ Plantillas originales restauradas.', false);
+        } catch (err) {
+          showStatus(err.message, true);
+        }
+      });
+
+      $('invHistorySearch')?.addEventListener('input', renderInviteHistory);
+      $('invHistoryFilterChips')?.addEventListener('click', function (e) {
+        const ch = e.target.closest('[data-inv-filter]');
+        if (!ch) return;
+        invHistoryFilter = ch.dataset.invFilter;
+        $('invHistoryFilterChips').querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('active', c === ch); });
+        renderInviteHistory();
+      });
 
       $('btnRevoke').addEventListener('click', async function () {
         const codes = parseList($('revokeInput').value, true);
@@ -1996,6 +2705,27 @@
       });
 
       document.body.addEventListener('click', async function (e) {
+        const cpInv = e.target.closest('[data-copy-inv-code]');
+        if (cpInv) {
+          const c = normalizeCode(cpInv.dataset.copyInvCode);
+          const nm = cpInv.dataset.copyInvName || '';
+          const fmt = $('invFormatSelect')?.value || 'fb';
+          const vIdx = parseInt($('invVariantSelect')?.value || '0', 10) || 0;
+          const msg = buildInviteTextForClient(c, nm, fmt, vIdx);
+          lastGeneratedBatch = [{ code: c, name: nm, format: fmt, variant: vIdx, ts: new Date().toISOString() }];
+          renderGeneratedBatchPreview(lastGeneratedBatch);
+          await copyTextReliable(msg);
+          showStatus('📋 Invitación copiada para ' + c + (nm ? (' (' + nm + ')') : ''), false);
+          return;
+        }
+        const cpLnk = e.target.closest('[data-copy-link-code]');
+        if (cpLnk) {
+          const c = normalizeCode(cpLnk.dataset.copyLinkCode);
+          const url = buildUniqueDirectUrl(c);
+          await copyTextReliable(url);
+          showStatus('🔗 Enlace único copiado: ' + url, false);
+          return;
+        }
         const dosBtn = e.target.closest('[data-open-dossier]');
         if (dosBtn) {
           openClientDossier(dosBtn.dataset.openDossier);
@@ -2048,6 +2778,7 @@
         if (privState) {
           renderLiveMonitor();
           renderClientDatabase();
+          renderInviteHistory();
         }
       }, 15000);
 
