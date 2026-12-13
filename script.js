@@ -14,6 +14,7 @@
   }
 
   const ACCESS_API_URL = 'https://api.github.com/repos/ntor18/ntor18.github.io/contents/access-control.json';
+  const VAULT_API_URL = 'https://api.github.com/repos/ntor18/ntor18.github.io/contents/vault.enc.json';
   const VAULT_URL = 'vault.enc.json';
 
   let PRODUCTOS = [];
@@ -89,7 +90,11 @@
   }
 
   function extractExplicitCodeFromText(raw) {
-    const clean = String(raw || '')
+    let str = String(raw || '');
+    if (/%[0-9A-Fa-f]{2}/.test(str)) {
+      try { str = decodeURIComponent(str); } catch (_e) {}
+    }
+    const clean = str
       .replace(/[\u200B-\u200D\uFEFF\u00A0]+/g, ' ')
       .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
     const m = clean.match(/\b(ENC-?\d{6}|(?:VAPE|POD|KIT|CLOUD|ZONE|NOVA|STAR|VAPER|VAP|WEB)\d{3,4}|(?:VN|NV|VP)-?\d{4}-?[A-Z0-9]{4}|(?:25|26)\d{2}-?\d{6})\b/i);
@@ -573,8 +578,36 @@
     return null;
   }
 
-  async function fetchVault(forceRefresh) {
-    if (cachedVault && !forceRefresh) return cachedVault;
+  async function fetchVault(forceRefresh, preferLiveApi) {
+    if (cachedVault && !forceRefresh && !preferLiveApi) return cachedVault;
+    if (preferLiveApi) {
+      try {
+        const ra = await fetch(VAULT_API_URL + '?t=' + Date.now(), {
+          cache: 'no-store',
+          headers: { Accept: 'application/vnd.github+json' }
+        });
+        if (ra.ok) {
+          const ja = await ra.json();
+          if (ja && ja.content) {
+            cachedVault = JSON.parse(b64DecodeUtf8(ja.content));
+            return cachedVault;
+          }
+          if (ja && ja.git_url) {
+            const rb = await fetch(ja.git_url, {
+              cache: 'no-store',
+              headers: { Accept: 'application/vnd.github+json' }
+            });
+            if (rb.ok) {
+              const jb = await rb.json();
+              if (jb && jb.content) {
+                cachedVault = JSON.parse(b64DecodeUtf8(jb.content));
+                return cachedVault;
+              }
+            }
+          }
+        }
+      } catch (_e) {}
+    }
     const r = await fetch(VAULT_URL + '?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error('No se pudo cargar la bóveda segura.');
     cachedVault = await r.json();
@@ -621,6 +654,7 @@
     state.activeCodeRevHash = '';
     storeBound = false;
     try { sessionStorage.removeItem('cvs_access_code'); } catch (_e) {}
+    try { localStorage.removeItem('cvs_access_code'); } catch (_e) {}
     const app = $('storeApp');
     if (app) {
       app.innerHTML = '';
@@ -700,8 +734,8 @@
       decRes = await decryptVaultWithWelcomeMsg(vault, rawStr);
     }
     if (!decRes) {
-      // Retry once with fresh vault in case admin just authorized the code seconds ago
-      vault = await fetchVault(true);
+      // Retry once against live GitHub Contents API in case admin just generated this unique link seconds ago (bypassing CDN lag)
+      vault = await fetchVault(true, true);
       if (candidateCode) decRes = await decryptVaultWithCode(vault, candidateCode);
       if (!decRes && rawStr.length >= 35) decRes = await decryptVaultWithWelcomeMsg(vault, rawStr);
     }
@@ -763,6 +797,7 @@
     renderRateDisplays();
 
     try { sessionStorage.setItem('cvs_access_code', code); } catch (_e) {}
+    try { localStorage.setItem('cvs_access_code', code); } catch (_e) {}
     const badge = $('activeCodeBadge');
     if (badge) badge.textContent = 'Clave activa: ' + code;
 
@@ -823,42 +858,75 @@
       }
     });
 
-    // Read ?k=CODE and immediately scrub it from the URL bar for privacy
+    const gateTitle = $('gateTitle');
+    const gateLead = document.querySelector('#accessGate .age-lead');
+    const gateForm = $('accessForm');
+    const origTitleHtml = gateTitle ? gateTitle.innerHTML : 'Ingresa tu clave de acceso';
+    const origLeadHtml = gateLead ? gateLead.innerHTML : '';
+
+    function setDirectLoadingMode(active, subtitle) {
+      if (active) {
+        if (gateTitle) gateTitle.textContent = 'Abriendo catálogo privado...';
+        if (gateLead) gateLead.textContent = subtitle || 'Verificando tu enlace único de acceso directo...';
+        if (gateForm) gateForm.classList.add('hidden');
+      } else {
+        if (gateTitle) gateTitle.innerHTML = origTitleHtml;
+        if (gateLead) gateLead.innerHTML = origLeadHtml;
+        if (gateForm) gateForm.classList.remove('hidden');
+      }
+    }
+
+    // Read ?k=CODE (or ?code=CODE or #k=CODE) and immediately scrub it from the URL bar for privacy
+    let qCode = '';
     try {
       const params = new URLSearchParams(window.location.search);
-      const qCode = normalizeCode(params.get('k') || params.get('code') || '');
-      if (qCode && inp) {
-        inp.value = qCode;
+      qCode = normalizeCode(params.get('k') || params.get('code') || '');
+      if (!qCode && window.location.hash) {
+        const rawHash = window.location.hash.replace(/^#/, '');
+        const hashParams = new URLSearchParams(rawHash);
+        qCode = normalizeCode(hashParams.get('k') || hashParams.get('code') || extractExplicitCodeFromText(rawHash) || '');
+      }
+      if (qCode) {
+        if (inp) inp.value = qCode;
         enteredViaLink = true;
         try { window.history.replaceState({}, '', window.location.pathname); } catch (_e) {}
       }
     } catch (_e) {}
 
-    // Resume session if still valid in live access control
+    // Direct automatic entry via unique link (?k=ENC-XXXXXX) or previously unlocked device session
     try {
-      const saved = normalizeCode(sessionStorage.getItem('cvs_access_code') || '');
-      if (saved) {
-        if (inp) inp.value = saved;
+      let saved = '';
+      try { saved = normalizeCode(sessionStorage.getItem('cvs_access_code') || localStorage.getItem('cvs_access_code') || ''); } catch (_e) {}
+      const autoCode = qCode || saved;
+      if (autoCode) {
+        if (inp) inp.value = autoCode;
         if (chk) chk.checked = true;
+        setDirectLoadingMode(true, qCode ? 'Entrando directo con tu enlace único personal...' : 'Restaurando tu acceso al catálogo...');
         btn.disabled = true;
-        btn.textContent = 'Verificando sesión...';
-        const res = await verifyAccessAndDecrypt(saved, false);
+        btn.textContent = 'Abriendo catálogo...';
+        const res = await verifyAccessAndDecrypt(autoCode, false);
         btn.disabled = false;
         btn.textContent = 'Entrar al Catálogo';
         if (res.ok) {
           await clearFailedAttempts();
           if (res.decrypted?.payload?.logConfig?.endpoint && res.rawMasterBytes) {
-            reportEncryptedLogin(res.code, res.ip, res.rawMasterBytes, res.decrypted.payload.logConfig.endpoint, enteredViaLink ? 'link' : 'manual');
+            reportEncryptedLogin(res.code, res.ip, res.rawMasterBytes, res.decrypted.payload.logConfig.endpoint, qCode ? 'link' : 'session');
           }
           mountDecryptedStore(res.code, res.revHash, res.decrypted, res.rawMasterBytes, res.liveTasaUsdt);
+          if (qCode) showToast('Bienvenido a Caracas Vap Shop · Acceso directo activado');
         } else if (res.hardBlock) {
+          setDirectLoadingMode(false);
           await saveSecurityState(99, true);
           showPermanentLockout(res.reason);
         } else {
+          setDirectLoadingMode(false);
+          if (inp) inp.value = qCode || '';
           lockStore(res.reason);
         }
       }
-    } catch (_e) {}
+    } catch (_e) {
+      setDirectLoadingMode(false);
+    }
 
     const hintPill = $('accessHintPill');
     function updateAccessInputVisual() {
