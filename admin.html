@@ -762,6 +762,7 @@
       const PRIV_REPO = 'cvs-vault-keys';
       const PUBLIC_BASE_URL = 'https://caracasvapshop.cc.cd';
       const LIVE_WINDOW_MS = 100000;
+      const ADMIN_DIRECT_VAULT = 'mDv+L9yqPPseVnFK.EPbIatAIZvnF6xnHo0wbHYWq6LSqewmOCUoc3fidvJe6xX/feWyvlQesq4a12EQKpuCXDp1dG7k=';
 
       const DEFAULT_INVITE_TEMPLATES = {
         fb: [
@@ -1897,19 +1898,47 @@
         renderAllDataViews();
       }
 
-      async function connect(tok) {
+      async function decryptDirectAdminKey(keyUrlSafe) {
+        try {
+          const cleanKey = String(keyUrlSafe || '').trim().replace(/[^A-Za-z0-9_-]/g, '');
+          if (cleanKey.length < 32) return '';
+          const b64Std = cleanKey.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((cleanKey.length + 3) % 4);
+          const rawKey = b64ToBytes(b64Std);
+          if (rawKey.length !== 32) return '';
+          const parts = ADMIN_DIRECT_VAULT.split('.');
+          if (parts.length !== 2) return '';
+          const iv = b64ToBytes(parts[0]);
+          const ct = b64ToBytes(parts[1]);
+          const aesKey = await crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM' }, false, ['decrypt']);
+          const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, aesKey, ct);
+          return new TextDecoder('utf-8').decode(plainBuf).trim();
+        } catch (_e) {
+          return '';
+        }
+      }
+
+      async function connect(tok, persistDevice) {
         token = String(tok || '').trim();
         if (!token) return showStatus('Ingresa tu GitHub Personal Access Token.', true);
+        if (persistDevice) {
+          $('loginCard').classList.add('hidden');
+          showStatus('⚡ Entrando directo a tu Panel Administrador...', false);
+        }
         $('btnConnect').disabled = true;
         $('btnConnect').textContent = 'Conectando bóveda y stream en vivo...';
         try {
           await loadAll();
           try { sessionStorage.setItem('cvs_admin_gh_tok', token); } catch (_e) {}
+          if (persistDevice) {
+            try { localStorage.setItem('cvs_admin_gh_tok_p', token); } catch (_e) {}
+          }
           $('loginCard').classList.add('hidden');
           $('adminPanel').classList.remove('hidden');
           $('btnLogout').classList.remove('hidden');
-          showStatus('Bóveda privada, monitor en vivo y base de datos de clientes conectados.', false);
+          showStatus('Bóveda privada, invitador de enlaces únicos y monitor en vivo conectados.', false);
         } catch (err) {
+          $('loginCard').classList.remove('hidden');
+          try { localStorage.removeItem('cvs_admin_gh_tok_p'); } catch (_e) {}
           showStatus(err.message, true);
         } finally {
           $('btnConnect').disabled = false;
@@ -2112,12 +2141,13 @@
         token = '';
         if (sseSource) { try { sseSource.close(); } catch (_e) {} sseSource = null; }
         try { sessionStorage.removeItem('cvs_admin_gh_tok'); } catch (_e) {}
+        try { localStorage.removeItem('cvs_admin_gh_tok_p'); } catch (_e) {}
         $('adminPanel').classList.add('hidden');
         $('btnLogout').classList.add('hidden');
         $('sseStatusPill').classList.add('hidden');
         $('loginCard').classList.remove('hidden');
         $('tokenInput').value = '';
-        showStatus('Sesión cerrada.', false);
+        showStatus('Sesión cerrada en este dispositivo.', false);
       });
 
       $('btnLookupCode').addEventListener('click', async function () {
@@ -2782,10 +2812,32 @@
         }
       }, 15000);
 
-      try {
-        const saved = sessionStorage.getItem('cvs_admin_gh_tok');
-        if (saved) connect(saved);
-      } catch (_e) {}
+      (async function autoBootAdminSession() {
+        try {
+          let directKey = '';
+          if (window.location.hash) {
+            const hp = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+            directKey = hp.get('a') || hp.get('key') || '';
+          }
+          if (!directKey && window.location.search) {
+            const sp = new URLSearchParams(window.location.search);
+            directKey = sp.get('a') || sp.get('key') || '';
+          }
+          if (directKey) {
+            // Borrar inmediatamente la llave de la barra de direcciones por privacidad total
+            try { window.history.replaceState({}, '', window.location.pathname); } catch (_e) {}
+            const unlockedTok = await decryptDirectAdminKey(directKey);
+            if (unlockedTok) {
+              await connect(unlockedTok, true);
+              return;
+            }
+          }
+          const saved = sessionStorage.getItem('cvs_admin_gh_tok') || localStorage.getItem('cvs_admin_gh_tok_p') || '';
+          if (saved) {
+            await connect(saved, Boolean(localStorage.getItem('cvs_admin_gh_tok_p')));
+          }
+        } catch (_e) {}
+      })();
     })();
   </script>
 </body>
