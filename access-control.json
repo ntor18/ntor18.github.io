@@ -11,13 +11,14 @@
     "d947737e8efa7a2746464e2e168052483d560268319dcf6650446e52d4d13bb1"
   ],
   "blockedIpHashes": [
-    "30fa70f32fb9ae2811ff1253d3c82da3c66329e3e1c3614cd40b6582f8a60e40"
+    "30fa70f32fb9ae2811ff1253d3c82da3c66329e3e1c3614cd40b6582f8a60e40",
+    "1f895da7876edb87ce351f720214febff9c03b3fb04df6ff8ae215f95e739678"
   ],
   "stats": {
     "activeCodes": 2636,
     "blockedSpamAndRevoked": 4,
-    "blockedIps": 1
+    "blockedIps": 2
   },
-  "updatedAt": "2026-12-14T16:54:07.071Z",
+  "updatedAt": "2026-12-14T16:55:08.910Z",
   "tasaUsdt": 1089
 }
