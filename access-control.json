@@ -7,16 +7,17 @@
   "revokedHashes": [
     "29cd73126f13ce2edfcf60be0144a23daaa6864923abfcd021f2e8be40d1a8a2",
     "24a8cb3e882884be4a70549c78c35c33e9168a64d1cf52438f540791fb76f83a",
-    "1ca24ba0c192728c5a94d5433fb0d8823b7ca8043ffdf2fa3669beccfb7e92a4"
+    "1ca24ba0c192728c5a94d5433fb0d8823b7ca8043ffdf2fa3669beccfb7e92a4",
+    "d947737e8efa7a2746464e2e168052483d560268319dcf6650446e52d4d13bb1"
   ],
   "blockedIpHashes": [
     "30fa70f32fb9ae2811ff1253d3c82da3c66329e3e1c3614cd40b6582f8a60e40"
   ],
   "stats": {
-    "activeCodes": 2637,
-    "blockedSpamAndRevoked": 3,
+    "activeCodes": 2636,
+    "blockedSpamAndRevoked": 4,
     "blockedIps": 1
   },
-  "updatedAt": "2026-12-13T19:55:35.821Z",
+  "updatedAt": "2026-12-14T16:52:49.973Z",
   "tasaUsdt": 1097
 }
