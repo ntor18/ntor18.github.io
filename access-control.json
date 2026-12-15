@@ -30,13 +30,14 @@
     "9d6478b670e7e73a8b1d82a30fe38821cd70a6ef9ac32e649125d1f40caa5a10",
     "ba62e1d0ff8424e164de1e4271c8dbb2374da0742e5d1382937cd15160c66823",
     "bc57bba867e40673194fe1e7bf0c7ddd6083bdb8606b8d7c5954149a3b8ec6ce",
-    "98384ccc98c80ebf3948524094e0cbe0edc3d540373f08468f429112bea3fab5"
+    "98384ccc98c80ebf3948524094e0cbe0edc3d540373f08468f429112bea3fab5",
+    "bcac18e0a97c5a61efee05d9c191f703af66d5cc0f1ced789d8ba95781b2b1bc"
   ],
   "stats": {
     "activeCodes": 2634,
     "blockedSpamAndRevoked": 13,
-    "blockedIps": 11
+    "blockedIps": 12
   },
-  "updatedAt": "2026-12-15T23:49:27.575Z",
+  "updatedAt": "2026-12-15T23:49:59.207Z",
   "tasaUsdt": 1062
 }
