@@ -12,7 +12,12 @@
     "38d81e7449342c3bcac0996bad45fbd2f668435b72d76db54331a46e8ca6b311",
     "157f1ddca7b29006a56f7bfcbde6ffef5ab0ecc1d1e5fb4dea470cdbaef4be4e",
     "5ed4cdb2f550f60b99460fb14dcab6a7a0da0c59f50df3f8bf0f6ab0607f1f2d",
-    "7869f13bbd36395b0d5500487ca1bcf4fad04a942045e2056b75bbce6e323ba0"
+    "7869f13bbd36395b0d5500487ca1bcf4fad04a942045e2056b75bbce6e323ba0",
+    "6756bac12364b47fc031b9e5ac6b9d26b16b81f8cb398d1b9e5712d5e91cf1cc",
+    "8a1fe4c198e78998f3def585f2c43f9fc37365910c02da32ddae793095ca4295",
+    "7cf601db608cd2bdd3f3140d860b62077038f5a09301344b6a7a30bd87a4f63c",
+    "74fd863ab58ffdb00b0043bb773d36c9459c4b0cd647f373790ce4adde63bb99",
+    "9751a4730208cda779866bdbf9e9d3c9509bd60b0c31dd80a82e352eca316c3c"
   ],
   "blockedIpHashes": [
     "30fa70f32fb9ae2811ff1253d3c82da3c66329e3e1c3614cd40b6582f8a60e40",
@@ -24,9 +29,9 @@
   ],
   "stats": {
     "activeCodes": 2634,
-    "blockedSpamAndRevoked": 8,
+    "blockedSpamAndRevoked": 13,
     "blockedIps": 6
   },
-  "updatedAt": "2026-12-15T23:46:25.039Z",
+  "updatedAt": "2026-12-15T23:48:59.897Z",
   "tasaUsdt": 1062
 }
