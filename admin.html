@@ -350,6 +350,8 @@
 
             <textarea id="invOutputText" style="flex:1;min-height:220px;font-family:'Segoe UI',system-ui,sans-serif;font-size:13.4px;line-height:1.5;" placeholder="Aquí aparecerá tu invitación lista con el enlace directo único del cliente..."></textarea>
 
+            <div id="invRepeatWarningBanner" class="check-result blocked hidden" style="margin-bottom:10px;font-size:12.2px;line-height:1.45;"></div>
+
             <div class="row" style="margin-top:11px;gap:8px;">
               <button type="button" class="btn btn-ok" id="btnCopyInviteMsg">📋 Copiar Invitación</button>
               <button type="button" class="btn btn-primary" id="btnCopyOnlyUniqueLink">🔗 Copiar Solo Enlace Único</button>
@@ -508,6 +510,7 @@
           </div>
           <div class="chip-bar" id="clientDbFilters">
             <button type="button" class="chip active" data-cli-filter="all">Todos</button>
+            <button type="button" class="chip" data-cli-filter="nova3137" style="border-color:rgba(245,158,11,.55);color:#fde68a;">🔀 Lote NOVA3137 (Separados)</button>
             <button type="button" class="chip" data-cli-filter="live">🟢 En Vivo Ahora</button>
             <button type="button" class="chip" data-cli-filter="web">🌐 Entraron Web</button>
             <button type="button" class="chip" data-cli-filter="phone">📱 Con Teléfono</button>
@@ -802,6 +805,60 @@
       let lastGeneratedBatch = [];
       let pendingUnactivatedBatch = [];
       let isGeneratingInvite = false;
+      let currentBatchCopyClicks = 0;
+
+      // Códigos multi-cliente compartidos: cada cliente recibe su propio sub-código NOVA3137-XXXX y etiqueta de color única
+      const SHARED_MULTI_CODES = new Set(['NOVA3137']);
+      const SUB_ALPH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+      function parseSharedCodeInfo(rawCode) {
+        const c = normalizeCode(rawCode);
+        if (!c) return { isShared: false, isBaseOnly: false, baseCode: '', subTag: '' };
+        if (SHARED_MULTI_CODES.has(c)) {
+          return { isShared: true, isBaseOnly: true, baseCode: c, subTag: '' };
+        }
+        const m = c.match(/^([A-Z0-9-]+)-([A-Z0-9]{3,6})$/);
+        if (m && SHARED_MULTI_CODES.has(m[1])) {
+          return { isShared: true, isBaseOnly: false, baseCode: m[1], subTag: m[2] };
+        }
+        return { isShared: false, isBaseOnly: false, baseCode: c, subTag: '' };
+      }
+
+      function shortHash3(seedStr) {
+        const s = String(seedStr || 'anon');
+        let h = 0x811c9dc5;
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        let out = '';
+        for (let k = 0; k < 3; k++) {
+          out += SUB_ALPH[(h >>> (k * 6)) % SUB_ALPH.length];
+        }
+        return out;
+      }
+
+      // Convierte cualquier evento histórico o en caché que aún traiga "NOVA3137" plano en un sub-código determinista por teléfono o dispositivo/IP
+      function individualizeSharedEventCode(rawCode, ev) {
+        const c = normalizeCode(rawCode);
+        const info = parseSharedCodeInfo(c);
+        if (!info.isShared || !info.isBaseOnly) return c;
+        const e = ev || {};
+        const phDigs = String(e.phoneDigits || e.phone || (e.detail && (e.detail.contactValue || e.detail.clientPhone)) || '').replace(/\D/g, '');
+        if (phDigs.length >= 10) {
+          return info.baseCode + '-W' + shortHash3(phDigs.slice(-10));
+        }
+        const devSeed = [e.ip || '', e.device || '', e.hwFp || '', e.sid || ''].filter(Boolean).join('|');
+        return info.baseCode + '-D' + shortHash3(devSeed || e.id || '0');
+      }
+
+      function sharedSubBadgeHtml(rawCode) {
+        const info = parseSharedCodeInfo(rawCode);
+        if (!info.isShared || !info.subTag) return '';
+        let hue = 0;
+        for (let i = 0; i < info.subTag.length; i++) hue = (hue * 47 + info.subTag.charCodeAt(i) * 29) % 360;
+        return ' <span class="tag" style="background:hsla(' + hue + ',82%,54%,0.18);color:hsl(' + hue + ',92%,78%);border:1px solid hsla(' + hue + ',82%,58%,0.48);font-size:10px;">🔀 Cliente #' + esc(info.subTag) + '</span>';
+      }
 
       function viaLabel(v) {
         if (v === 'link') return '🔗 Enlace Único';
@@ -998,7 +1055,7 @@
         if (!dec || !dec.id) return false;
         const tsIso = String(dec.ts || new Date().toISOString());
         const tsMs = Date.parse(tsIso) || Date.now();
-        const code = normalizeCode(dec.code || '');
+        const code = individualizeSharedEventCode(dec.code || '', dec);
 
         if (dec.type === 'heartbeat') {
           const sid = String(dec.sid || code || dec.id);
@@ -1011,6 +1068,8 @@
               page: String(dec.page || 'detal'),
               activeItem: String(dec.activeItem || ''),
               cartCount: Number(dec.cartCount) || 0,
+              alias: String(dec.alias || (prev && prev.alias) || ''),
+              phone: String(dec.phone || (prev && prev.phone) || ''),
               ip: String(dec.ip || ''),
               device: String(dec.device || ''),
               screen: String(dec.screen || ''),
@@ -1156,12 +1215,19 @@
         // 1) Sembrar TODOS los clientes de la Base General Unificada de SuperApp (Web + WhatsApp + Facebook)
         for (const u of (unifiedClientsSnapshot || [])) {
           if (!u) continue;
-          const mainCode = normalizeCode(u.code || (Array.isArray(u.codes) && u.codes[0]) || '') || ('TEL:' + String(u.clave || ''));
+          const rawMainCode = normalizeCode(u.code || (Array.isArray(u.codes) && u.codes[0]) || '');
+          // No sembrar la fila maestra genérica 'NOVA3137' plana para que todos sus visitantes queden 100% separados en NOVA3137-XXXX
+          if (rawMainCode && SHARED_MULTI_CODES.has(rawMainCode) && (!Array.isArray(u.phones) || u.phones.length === 0)) {
+            continue;
+          }
+          const mainCode = (rawMainCode && SHARED_MULTI_CODES.has(rawMainCode) && Array.isArray(u.phones) && u.phones[0])
+            ? individualizeSharedEventCode(rawMainCode, { phone: u.phones[0] })
+            : (rawMainCode || ('TEL:' + String(u.clave || '')));
           const cli = getCli(mainCode);
           if (Array.isArray(u.codes)) {
             u.codes.forEach(function (cd) {
               const nc = normalizeCode(cd);
-              if (nc) {
+              if (nc && !SHARED_MULTI_CODES.has(nc)) {
                 cli.codes.add(nc);
                 codeAliasToKey.set(nc, mainCode);
               }
@@ -1316,14 +1382,15 @@
         } else {
           wrap.innerHTML = live.map(function (u) {
             const cli = clientDbMap.get(u.code);
-            const aliasStr = cli && cli.aliases.size ? Array.from(cli.aliases)[0] : '';
-            const phoneStr = cli && cli.phones.size ? Array.from(cli.phones)[0] : '';
+            const aliasStr = u.alias || (cli && cli.aliases.size ? Array.from(cli.aliases)[0] : '');
+            const phoneStr = u.phone || (cli && cli.phones.size ? Array.from(cli.phones)[0] : '');
             return (
               '<div class="live-user-card">' +
               '<div>' +
               '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
               '<span class="live-dot" style="width:8px;height:8px;"></span>' +
               '<code>' + esc(u.code || 'Visitante') + '</code>' +
+              sharedSubBadgeHtml(u.code) +
               (aliasStr ? '<strong style="font-size:13px;">' + esc(aliasStr) + '</strong>' : '') +
               (phoneStr ? '<span style="color:#6ee7b7;font-size:12px;font-weight:700;">' + esc(phoneStr) + '</span>' : '') +
               '<span class="tag tag-live">' + esc(timeAgo(u.tsMs)) + '</span>' +
@@ -1422,7 +1489,7 @@
           return (
             '<tr>' +
             '<td style="white-space:nowrap;font-size:11.5px;color:var(--muted);">' + esc(dt) + '</td>' +
-            '<td><code>' + esc(ev.code || '—') + '</code></td>' +
+            '<td><code>' + esc(ev.code || '—') + '</code>' + sharedSubBadgeHtml(ev.code) + '</td>' +
             '<td><span class="tag ' + ev.cls + '">' + esc(ev.label) + '</span></td>' +
             '<td style="max-width:340px;white-space:normal;word-break:break-word;">' + esc(ev.text) + '</td>' +
             '<td style="font-size:11.5px;color:var(--muted);white-space:nowrap;">' + esc(ev.device || '—') + ' · ' + esc(ev.ip || '—') + '</td>' +
@@ -1449,6 +1516,7 @@
         });
 
         const filtered = list.filter(function (cli) {
+          if (clientFilter === 'nova3137' && !String(cli.code || '').startsWith('NOVA3137')) return false;
           if (clientFilter === 'live' && !liveCodes.has(cli.code)) return false;
           if (clientFilter === 'web' && !cli.entroWeb) return false;
           if (clientFilter === 'phone' && cli.phones.size === 0) return false;
@@ -1520,6 +1588,7 @@
             '<td>' +
             (isLive ? '<span class="tag tag-live" style="margin-right:4px;">🟢 VIVO</span>' : '') +
             '<code>' + esc(codesTxt) + '</code>' +
+            '<div>' + sharedSubBadgeHtml(cli.code) + '</div>' +
             (isRev ? '<div style="color:#fca5a5;font-size:10.5px;font-weight:700;">REVOCADA</div>' : (cli.estadoCodigo && cli.estadoCodigo !== '—' ? '<div style="color:var(--muted);font-size:10.5px;">' + esc(cli.estadoCodigo) + '</div>' : '')) +
             '</td>' +
             '<td>' + namesHtml + phonesHtml + '</td>' +
@@ -1779,9 +1848,9 @@
           logsSha = '';
         }
 
-        loginLogs = archivedLogs.slice();
-        waContacts = archivedWa.slice();
-        webActions = archivedActions.slice();
+        loginLogs = archivedLogs.map(function (ev) { return Object.assign({}, ev, { code: individualizeSharedEventCode(ev && ev.code, ev) }); });
+        waContacts = archivedWa.map(function (ev) { return Object.assign({}, ev, { code: individualizeSharedEventCode(ev && ev.code, ev) }); });
+        webActions = archivedActions.map(function (ev) { return Object.assign({}, ev, { code: individualizeSharedEventCode(ev && ev.code, ev) }); });
 
         let newCount = 0;
         try {
@@ -2154,13 +2223,19 @@
         const code = normalizeCode($('lookupCodeInput').value);
         const box = $('lookupResult');
         if (!code) return;
+        const shInfo = parseSharedCodeInfo(code);
         const revH = await codeRevHash(code);
-        const lid = await codeLookupId(code);
-        if ((accessCfg.revokedHashes || []).includes(revH)) {
+        const baseRevH = shInfo.isShared ? await codeRevHash(shInfo.baseCode) : revH;
+        const lid = await codeLookupId(shInfo.isShared ? shInfo.baseCode : code);
+        if ((accessCfg.revokedHashes || []).includes(revH) || (accessCfg.revokedHashes || []).includes(baseRevH)) {
           box.textContent = 'BLOQUEADO / REVOCADO: ' + code + ' no puede entrar ni descifrar el catálogo.';
           box.className = 'check-result show blocked';
         } else if (vaultObj.keys && vaultObj.keys[lid]) {
-          box.textContent = 'ACTIVO EN BÓVEDA: ' + code + ' tiene acceso válido al catálogo.';
+          box.textContent = shInfo.isShared
+            ? (shInfo.isBaseOnly
+                ? ('ACTIVO (CÓDIGO COMPARTIDO MULTI-CLIENTE): ' + code + ' separa automáticamente a cada visitante como ' + code + '-XXXX.')
+                : ('SUB-CLIENTE ACTIVO: ' + code + ' usa la llave compartida ' + shInfo.baseCode + ' y puede bloquearse de forma individual.'))
+            : ('ACTIVO EN BÓVEDA: ' + code + ' tiene acceso válido al catálogo.');
           box.className = 'check-result show active';
         } else {
           box.textContent = 'NO REGISTRADO: ' + code + ' no está en la bóveda todavía.';
@@ -2182,36 +2257,59 @@
 
       async function revokeCodesList(codes) {
         if (!codes.length) return;
+        const normalizedList = codes.map(normalizeCode).filter(Boolean);
+        const baseSharedIncluded = normalizedList.filter(function (c) { return SHARED_MULTI_CODES.has(c); });
+        if (baseSharedIncluded.length) {
+          const confirmBase = window.confirm(
+            '🛡️ PROTECCIÓN ANTI-ERROR: ' + baseSharedIncluded.join(', ') + ' es un CÓDIGO COMPARTIDO enviado a muchos clientes.\n\n' +
+            'Si lo revocas completo, dejarás fuera a TODOS los clientes que lo recibieron.\n' +
+            'Para bloquear a una sola persona sin afectar a los demás, cancela y revoca únicamente su sub-código individual (ej. NOVA3137-XXXX) o su IP.\n\n' +
+            '¿Seguro que deseas bloquear la llave maestra ' + baseSharedIncluded.join(', ') + ' para TODOS?'
+          );
+          if (!confirmBase) {
+            showStatus('🛡️ Operación cancelada para proteger a los clientes con ' + baseSharedIncluded.join(', ') + '. Revoca solo el sub-código NOVA3137-XXXX o la IP individual.', false);
+            return;
+          }
+        }
         const fresh = await pullFreshCoreShas();
         privState = fresh.p; accessCfg = fresh.a; vaultObj = fresh.v;
-        for (const c of codes) {
+        for (const c of normalizedList) {
+          const shInfo = parseSharedCodeInfo(c);
           const revH = await codeRevHash(c);
-          const lid = await codeLookupId(c);
           if (!accessCfg.revokedHashes.includes(revH)) accessCfg.revokedHashes.push(revH);
-          if (vaultObj.keys && vaultObj.keys[lid]) delete vaultObj.keys[lid];
+          // IMPORTANTE: Si es un sub-código individual (ej. NOVA3137-K7M4), NUNCA borrar la llave base NOVA3137 de vault.enc.json!
+          if (!shInfo.isShared || shInfo.isBaseOnly) {
+            const lid = await codeLookupId(c);
+            if (vaultObj.keys && vaultObj.keys[lid]) delete vaultObj.keys[lid];
+          }
           if (!privState.revokedCodes.includes(c)) privState.revokedCodes.push(c);
           privState.manualAllowedCodes = (privState.manualAllowedCodes || []).filter(function (x) { return x !== c; });
         }
-        await persistAll('Admin: revoke ' + codes.length + ' code(s)', true);
+        await persistAll('Admin: revoke ' + normalizedList.length + ' code(s)', true);
       }
 
       async function authorizeCodesList(codes) {
         if (!codes.length) return;
-        showStatus('Cifrando ' + codes.length + ' clave(s) con PBKDF2-SHA256...', false);
+        const normalizedList = codes.map(normalizeCode).filter(Boolean);
+        showStatus('Autorizando ' + normalizedList.length + ' clave(s)...', false);
         const fresh = await pullFreshCoreShas();
         privState = fresh.p; accessCfg = fresh.a; vaultObj = fresh.v;
-        for (const c of codes) {
+        for (const c of normalizedList) {
+          const shInfo = parseSharedCodeInfo(c);
           const revH = await codeRevHash(c);
-          const lid = await codeLookupId(c);
-          const wrapped = await wrapMasterKeyBrowser(c);
-          vaultObj.keys[lid] = wrapped;
           accessCfg.revokedHashes = (accessCfg.revokedHashes || []).filter(function (h) { return h !== revH; });
           privState.revokedCodes = (privState.revokedCodes || []).filter(function (x) { return x !== c; });
-          if (!(privState.manualAllowedCodes || []).includes(c)) {
-            privState.manualAllowedCodes = (privState.manualAllowedCodes || []).concat([c]);
+          // Si es sub-código NOVA3137-XXXX, basta con quitarlo de lista negra (la llave base NOVA3137 ya está en vaultObj.keys)
+          if (!shInfo.isShared || shInfo.isBaseOnly) {
+            const lid = await codeLookupId(c);
+            const wrapped = await wrapMasterKeyBrowser(c);
+            vaultObj.keys[lid] = wrapped;
+            if (!(privState.manualAllowedCodes || []).includes(c)) {
+              privState.manualAllowedCodes = (privState.manualAllowedCodes || []).concat([c]);
+            }
           }
         }
-        await persistAll('Admin: authorize ' + codes.length + ' code(s)', true);
+        await persistAll('Admin: authorize ' + normalizedList.length + ' code(s)', true);
       }
 
       // ===== GENERADOR DE INVITACIONES CON ENLACE ÚNICO DIRECTO =====
@@ -2570,6 +2668,8 @@
         }
 
         lastGeneratedBatch = batchItems;
+        currentBatchCopyClicks = 1;
+        if ($('invRepeatWarningBanner')) $('invRepeatWarningBanner').classList.add('hidden');
         renderGeneratedBatchPreview(batchItems);
 
         // Copia inmediata dentro del gesto del usuario (compatible con Safari iOS, Android y PC)
@@ -2627,10 +2727,22 @@
         }
       });
 
+      function updateRepeatCopyGuard() {
+        if (lastGeneratedBatch.length !== 1) return;
+        currentBatchCopyClicks++;
+        const code = lastGeneratedBatch[0].code;
+        const warnEl = $('invRepeatWarningBanner');
+        if (currentBatchCopyClicks >= 2 && warnEl) {
+          warnEl.textContent = '⚠️ OJO ANTI-REPETICIÓN: Ya copiaste el enlace ' + code + ' (' + currentBatchCopyClicks + ' veces). Si vas a enviar invitación a OTRO cliente distinto, pulsa primero «⚡ Generar Enlace Único» a la izquierda para no mandar el mismo código.';
+          warnEl.classList.remove('hidden');
+        }
+      }
+
       $('btnCopyInviteMsg')?.addEventListener('click', async function () {
         const txt = String($('invOutputText')?.value || '').trim();
         if (!txt) return showStatus('Genera una invitación primero.', true);
         const ok = await copyTextReliable(txt);
+        updateRepeatCopyGuard();
         showStatus(ok ? '📋 Invitación copiada al portapapeles.' : 'Selecciona el texto y cópialo manualmente.', !ok);
       });
 
@@ -2638,6 +2750,7 @@
         if (!lastGeneratedBatch.length) return showStatus('Genera un enlace único primero.', true);
         const links = lastGeneratedBatch.map(function (b) { return buildUniqueDirectUrl(b.code); }).join('\n');
         const ok = await copyTextReliable(links);
+        updateRepeatCopyGuard();
         showStatus(ok ? ('🔗 Enlace único copiado: ' + links) : links, false);
       });
 
