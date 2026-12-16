@@ -39,6 +39,9 @@
     "blockedSpamAndRevoked": 14,
     "blockedIps": 12
   },
-  "updatedAt": "2026-12-16T02:01:17.019Z",
-  "tasaUsdt": 1060.1
+  "updatedAt": "2026-12-16T14:02:27.277Z",
+  "tasaUsdt": 1060.1,
+  "sharedCodes": [
+    "NOVA3137"
+  ]
 }
