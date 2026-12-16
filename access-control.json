@@ -18,7 +18,8 @@
     "7cf601db608cd2bdd3f3140d860b62077038f5a09301344b6a7a30bd87a4f63c",
     "74fd863ab58ffdb00b0043bb773d36c9459c4b0cd647f373790ce4adde63bb99",
     "9751a4730208cda779866bdbf9e9d3c9509bd60b0c31dd80a82e352eca316c3c",
-    "50d6d61a1f07d8358874ec7a199515e7b3272ffc8c90ffb57ca41d5573baeef6"
+    "50d6d61a1f07d8358874ec7a199515e7b3272ffc8c90ffb57ca41d5573baeef6",
+    "ac05e71821cba048d1bd653215ac9e07e9b47763b18e0d17f98d238ee9d5ed32"
   ],
   "blockedIpHashes": [
     "30fa70f32fb9ae2811ff1253d3c82da3c66329e3e1c3614cd40b6582f8a60e40",
@@ -35,11 +36,11 @@
     "bcac18e0a97c5a61efee05d9c191f703af66d5cc0f1ced789d8ba95781b2b1bc"
   ],
   "stats": {
-    "activeCodes": 2633,
-    "blockedSpamAndRevoked": 14,
+    "activeCodes": 2632,
+    "blockedSpamAndRevoked": 15,
     "blockedIps": 12
   },
-  "updatedAt": "2026-12-16T14:02:27.277Z",
+  "updatedAt": "2026-12-16T14:37:16.795Z",
   "tasaUsdt": 1060.1,
   "sharedCodes": [
     "NOVA3137"
