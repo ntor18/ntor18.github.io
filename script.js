@@ -17,6 +17,10 @@
   const VAULT_API_URL = 'https://api.github.com/repos/ntor18/ntor18.github.io/contents/vault.enc.json';
   const VAULT_URL = 'vault.enc.json';
 
+  // Códigos multi-cliente que descifran con su llave base pero asignan automáticamente un sub-código único persistente por dispositivo (ej. NOVA3137-K7M4)
+  const SHARED_MULTI_CODES = new Set(['NOVA3137']);
+  const SUBCODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
   let PRODUCTOS = [];
   let PAYMENT_ACCOUNTS = null;
   let WHOLESALE_MIX_ITEMS = [];
@@ -97,8 +101,25 @@
     const clean = str
       .replace(/[\u200B-\u200D\uFEFF\u00A0]+/g, ' ')
       .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
-    const m = clean.match(/\b(ENC-?\d{6}|(?:VAPE|POD|KIT|CLOUD|ZONE|NOVA|STAR|VAPER|VAP|WEB)\d{3,4}|(?:VN|NV|VP)-?\d{4}-?[A-Z0-9]{4}|(?:25|26)\d{2}-?\d{6})\b/i);
+    const m = clean.match(/\b(ENC-?\d{6}(?:-[A-Z0-9]{3,6})?|(?:VAPE|POD|KIT|CLOUD|ZONE|NOVA|STAR|VAPER|VAP|WEB)\d{3,4}(?:-[A-Z0-9]{3,6})?|(?:VN|NV|VP)-?\d{4}-?[A-Z0-9]{4}|(?:25|26)\d{2}-?\d{6})\b/i);
     return m ? normalizeCode(m[1]) : '';
+  }
+
+  function parseSharedMultiCode(normCode, extraSharedList) {
+    const c = normalizeCode(normCode);
+    if (!c) return { isShared: false, baseCode: '', subTag: '' };
+    const sharedSet = new Set(SHARED_MULTI_CODES);
+    if (Array.isArray(extraSharedList)) {
+      extraSharedList.forEach((x) => { const nx = normalizeCode(x); if (nx) sharedSet.add(nx); });
+    }
+    if (sharedSet.has(c)) {
+      return { isShared: true, baseCode: c, subTag: '' };
+    }
+    const m = c.match(/^([A-Z0-9-]+)-([A-Z0-9]{3,6})$/);
+    if (m && sharedSet.has(m[1])) {
+      return { isShared: true, baseCode: m[1], subTag: m[2] };
+    }
+    return { isShared: false, baseCode: c, subTag: '' };
   }
 
   function normalizeWelcomeMsg(raw) {
@@ -228,19 +249,115 @@
     return btoa(bin);
   }
 
+  let cachedUaModel = '';
+  let cachedGpuTag = null;
+  let cachedHwFp = '';
+
+  (function probeHighEntropyDeviceModel() {
+    try {
+      if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
+        navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then((vals) => {
+          const mdl = String((vals && vals.model) || '').trim();
+          if (mdl && mdl.length >= 2) cachedUaModel = mdl.slice(0, 28);
+        }).catch(() => {});
+      }
+    } catch (_e) {}
+  })();
+
+  function detectGpuShort() {
+    if (cachedGpuTag !== null) return cachedGpuTag;
+    cachedGpuTag = '';
+    try {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+      if (gl) {
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        const raw = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+        const clean = raw
+          .replace(/ANGLE\s*\(([^)]+)\)/i, '$1')
+          .replace(/\b(Direct3D11|vs_\d+_\d+|ps_\d+_\d+|OpenGL\s*ES\s*[\d.]+|Vulkan|Metal|Google\s*Inc\.?|Qualcomm|ARM|NVIDIA\s*Corporation|Intel\(R\))\b/gi, ' ')
+          .replace(/[,()/]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        const mChip = clean.match(/\b(Adreno\s*\(TM\)\s*\d+|Adreno\s*\d+|Mali-[A-Z0-9-]+|Apple\s*GPU|Apple\s*M\d[A-Za-z0-9 ]*|PowerVR\s*[A-Z0-9-]+|GeForce\s*[A-Z0-9 ]+|Radeon\s*[A-Z0-9 ]+|UHD\s*Graphics\s*\d*|Iris\s*[A-Za-z0-9 ]*)/i);
+        cachedGpuTag = (mChip ? mChip[1].replace(/\(TM\)\s*/i, '') : clean.split(' ').slice(0, 3).join(' ')).trim().slice(0, 22);
+      }
+    } catch (_e) {}
+    return cachedGpuTag;
+  }
+
+  function computeQuickHwHash() {
+    if (cachedHwFp) return cachedHwFp;
+    try {
+      const ua = String(navigator.userAgent || '');
+      const sw = window.screen ? (window.screen.width + 'x' + window.screen.height + 'x' + (window.screen.colorDepth || 24)) : '';
+      const dpr = Number(window.devicePixelRatio || 1).toFixed(2);
+      const cores = String(navigator.hardwareConcurrency || '');
+      const mem = String(navigator.deviceMemory || '');
+      const tp = String(navigator.maxTouchPoints || 0);
+      const tz = (Intl && Intl.DateTimeFormat) ? (Intl.DateTimeFormat().resolvedOptions().timeZone || '') : '';
+      const gpu = detectGpuShort();
+      const raw = [ua, sw, dpr, cores, mem, tp, tz, navigator.language || '', gpu].join('|');
+      let h1 = 0x811c9dc5;
+      for (let i = 0; i < raw.length; i++) {
+        h1 ^= raw.charCodeAt(i);
+        h1 = Math.imul(h1, 0x01000193) >>> 0;
+      }
+      cachedHwFp = h1.toString(16).toUpperCase().padStart(8, '0').slice(0, 6);
+    } catch (_e) {
+      cachedHwFp = '000000';
+    }
+    return cachedHwFp;
+  }
+
   function detectDeviceSummary() {
     const ua = String(navigator.userAgent || '');
-    const os = /Android/i.test(ua) ? 'Android'
-      : /iPhone|iPad|iPod/i.test(ua) ? 'iOS'
-      : /Windows/i.test(ua) ? 'Windows'
-      : /Mac OS X/i.test(ua) ? 'macOS'
-      : /Linux/i.test(ua) ? 'Linux' : 'Otro';
-    const br = /Edg\//i.test(ua) ? 'Edge'
+    let os = 'Otro';
+    const mAnd = ua.match(/Android\s+([\d.]+)/i);
+    const mIos = ua.match(/OS\s+(\d+)[._](\d+)/i);
+    if (mAnd) os = 'Android ' + mAnd[1].split('.')[0];
+    else if (/Android/i.test(ua)) os = 'Android';
+    else if (/iPhone/i.test(ua)) os = 'iPhone' + (mIos ? ' iOS ' + mIos[1] : '');
+    else if (/iPad/i.test(ua)) os = 'iPad' + (mIos ? ' iOS ' + mIos[1] : '');
+    else if (/Windows/i.test(ua)) os = 'Windows';
+    else if (/Mac OS X/i.test(ua)) os = 'macOS';
+    else if (/Linux/i.test(ua)) os = 'Linux';
+
+    // Extraer modelo de teléfono en Android si viene en el User-Agent o Client Hints
+    let model = cachedUaModel;
+    if (!model && /Android/i.test(ua)) {
+      const mMod = ua.match(/Android\s+[\d.]+;\s*([^;)]+?)(?:\s+Build\/|\))/i);
+      if (mMod) {
+        const cand = mMod[1].trim();
+        if (cand && cand !== 'K' && cand.length >= 2 && !/^(wv|Linux|Mobile)$/i.test(cand)) {
+          model = cand.slice(0, 24);
+        }
+      }
+    }
+
+    const br = /FBIOS|FBAN|FB_IAB/i.test(ua) ? 'FB-App'
+      : /Instagram/i.test(ua) ? 'IG-App'
+      : /Edg\//i.test(ua) ? 'Edge'
       : /OPR\//i.test(ua) ? 'Opera'
+      : /SamsungBrowser\//i.test(ua) ? 'SamsungBrw'
       : /Chrome\//i.test(ua) ? 'Chrome'
       : /Firefox\//i.test(ua) ? 'Firefox'
       : /Safari\//i.test(ua) ? 'Safari' : 'Web';
-    return os + ' · ' + br;
+
+    const gpu = detectGpuShort();
+    const ram = navigator.deviceMemory ? (navigator.deviceMemory + 'GB') : '';
+    const extra = [model, gpu, ram].filter(Boolean).join('/');
+    return os + (extra ? ' [' + extra + ']' : '') + ' · ' + br;
+  }
+
+  function getRememberedClientIdentity() {
+    let alias = '';
+    let phone = '';
+    try {
+      alias = (localStorage.getItem('cvs_wa_user_alias') || sessionStorage.getItem('cvs_wa_user_alias') || '').trim();
+      phone = (localStorage.getItem('cvs_wa_user_phone') || sessionStorage.getItem('cvs_wa_user_phone') || '').trim();
+    } catch (_e) {}
+    return { alias, phone };
   }
 
   async function sendEncryptedEvent(rawMasterBytes, logEndpoint, recordObj) {
@@ -277,33 +394,41 @@
 
   function getClientScreenInfo() {
     try {
-      const sw = window.screen ? (window.screen.width + 'x' + window.screen.height) : '';
+      const dpr = window.devicePixelRatio ? ('@' + Number(window.devicePixelRatio).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1') + 'x') : '';
+      const hw = computeQuickHwHash();
+      const sw = window.screen ? (window.screen.width + 'x' + window.screen.height + dpr + (hw ? ' #' + hw : '')) : '';
       const tz = (Intl && Intl.DateTimeFormat) ? (Intl.DateTimeFormat().resolvedOptions().timeZone || '') : '';
-      return { screen: sw, tz: tz, lang: String(navigator.language || '') };
+      return { screen: sw, tz: tz, lang: String(navigator.language || ''), hwFp: hw };
     } catch (_e) {
-      return { screen: '', tz: '', lang: '' };
+      return { screen: '', tz: '', lang: '', hwFp: '' };
     }
   }
 
   function trackWebAction(action, detailObj) {
     if (!SESSION_MASTER_BYTES || !LOG_ENDPOINT || !state.activeAccessCode) return;
     const meta = getClientScreenInfo();
+    const ident = getRememberedClientIdentity();
+    const enrichedDetail = Object.assign({}, detailObj || {});
+    if (ident.alias && !enrichedDetail.alias) enrichedDetail.clientAlias = ident.alias;
+    if (ident.phone && !enrichedDetail.contactValue) enrichedDetail.clientPhone = ident.phone;
     sendEncryptedEvent(SESSION_MASTER_BYTES, LOG_ENDPOINT, {
       type: 'action',
       action: String(action || 'event'),
       code: state.activeAccessCode,
       sid: SESSION_ID,
       page: currentStorePage,
-      detail: detailObj || {},
+      detail: enrichedDetail,
       ip: cachedClientIp || '',
       device: detectDeviceSummary(),
-      screen: meta.screen
+      screen: meta.screen,
+      hwFp: meta.hwFp
     });
   }
 
   function sendPresencePing(status) {
     if (!SESSION_MASTER_BYTES || !LOG_ENDPOINT || !state.activeAccessCode) return;
     const meta = getClientScreenInfo();
+    const ident = getRememberedClientIdentity();
     sendEncryptedEvent(SESSION_MASTER_BYTES, LOG_ENDPOINT, {
       type: 'heartbeat',
       status: status || 'online',
@@ -312,9 +437,12 @@
       page: currentStorePage,
       activeItem: currentViewedItem || '',
       cartCount: state.cart.reduce((a, it) => a + (it.cantidad || 0), 0),
+      alias: ident.alias || '',
+      phone: ident.phone || '',
       ip: cachedClientIp || '',
       device: detectDeviceSummary(),
-      screen: meta.screen
+      screen: meta.screen,
+      hwFp: meta.hwFp
     });
   }
 
@@ -553,6 +681,60 @@
     await clearAllLocalLockouts();
   }
 
+  async function getOrCreatePersistentDeviceSubCode(baseCode, preferredTag) {
+    const base = normalizeCode(baseCode);
+    const lsKey = 'cvs_sub_' + base;
+    const idbKey = 'sub_' + base;
+    let tag = '';
+
+    if (preferredTag && /^[A-Z0-9]{3,6}$/.test(String(preferredTag).toUpperCase())) {
+      tag = String(preferredTag).toUpperCase();
+    }
+
+    if (!tag) {
+      try {
+        const fromLs = String(localStorage.getItem(lsKey) || '').trim().toUpperCase();
+        if (/^[A-Z0-9]{3,6}$/.test(fromLs)) tag = fromLs;
+      } catch (_e) {}
+    }
+
+    if (!tag) {
+      try {
+        const reCk = new RegExp('(?:^|;\\s*)' + lsKey.replace(/[^A-Za-z0-9_]/g, '') + '=([A-Z0-9]{3,6})');
+        const mCk = document.cookie.match(reCk);
+        if (mCk && mCk[1]) tag = mCk[1].toUpperCase();
+      } catch (_e) {}
+    }
+
+    if (!tag) {
+      try {
+        const fromIdb = await idbGet(idbKey);
+        if (typeof fromIdb === 'string' && /^[A-Z0-9]{3,6}$/.test(fromIdb.toUpperCase())) {
+          tag = fromIdb.toUpperCase();
+        }
+      } catch (_e) {}
+    }
+
+    if (!tag) {
+      const rnd = crypto.getRandomValues(new Uint8Array(4));
+      let gen = '';
+      for (let i = 0; i < 4; i++) {
+        gen += SUBCODE_ALPHABET[rnd[i] % SUBCODE_ALPHABET.length];
+      }
+      tag = gen;
+    }
+
+    // Persistir en las 3 capas del dispositivo para que este teléfono conserve siempre el mismo sub-código único
+    try { localStorage.setItem(lsKey, tag); } catch (_e) {}
+    try {
+      const ckName = lsKey.replace(/[^A-Za-z0-9_]/g, '');
+      document.cookie = ckName + '=' + tag + '; max-age=31536000; path=/; SameSite=Strict; Secure';
+    } catch (_e) {}
+    try { await idbSet(idbKey, tag); } catch (_e) {}
+
+    return base + '-' + tag;
+  }
+
   function delayMs(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
@@ -712,14 +894,20 @@
     }
 
     const liveTasaUsdt = (Number(cfg.tasaUsdt) > 0 && Number.isFinite(Number(cfg.tasaUsdt))) ? Number(cfg.tasaUsdt) : null;
+    const sharedInfo = candidateCode ? parseSharedMultiCode(candidateCode, cfg.sharedCodes) : { isShared: false, baseCode: '', subTag: '' };
+    const vaultCandidateCode = sharedInfo.isShared ? sharedInfo.baseCode : candidateCode;
 
     if (candidateCode) {
-      const revHash = await sha256Hex(idSalt + ':rev:' + candidateCode);
-      if (Array.isArray(cfg.revokedHashes) && cfg.revokedHashes.includes(revHash)) {
-        return { ok: false, hardBlock: true, ip, reason: 'Esta clave ha sido bloqueada o revocada.' };
+      const effectiveCandidate = sharedInfo.isShared
+        ? await getOrCreatePersistentDeviceSubCode(sharedInfo.baseCode, sharedInfo.subTag)
+        : candidateCode;
+      const revHash = await sha256Hex(idSalt + ':rev:' + effectiveCandidate);
+      const baseRevHash = sharedInfo.isShared ? await sha256Hex(idSalt + ':rev:' + sharedInfo.baseCode) : revHash;
+      if (Array.isArray(cfg.revokedHashes) && (cfg.revokedHashes.includes(revHash) || cfg.revokedHashes.includes(baseRevHash))) {
+        return { ok: false, hardBlock: true, ip, reason: 'Esta clave o sesión ha sido bloqueada o revocada.' };
       }
       if (alreadyDecrypted) {
-        return { ok: true, code: candidateCode, revHash, liveTasaUsdt };
+        return { ok: true, code: effectiveCandidate, revHash, liveTasaUsdt };
       }
     } else if (alreadyDecrypted) {
       return { ok: false, countAsFail: false, reason: 'Sesión inválida.' };
@@ -727,8 +915,8 @@
 
     let vault = await fetchVault(false);
     let decRes = null;
-    if (candidateCode) {
-      decRes = await decryptVaultWithCode(vault, candidateCode);
+    if (vaultCandidateCode) {
+      decRes = await decryptVaultWithCode(vault, vaultCandidateCode);
     }
     if (!decRes && rawStr.length >= 35) {
       decRes = await decryptVaultWithWelcomeMsg(vault, rawStr);
@@ -736,7 +924,7 @@
     if (!decRes) {
       // Retry once against live GitHub Contents API in case admin just generated this unique link seconds ago (bypassing CDN lag)
       vault = await fetchVault(true, true);
-      if (candidateCode) decRes = await decryptVaultWithCode(vault, candidateCode);
+      if (vaultCandidateCode) decRes = await decryptVaultWithCode(vault, vaultCandidateCode);
       if (!decRes && rawStr.length >= 35) decRes = await decryptVaultWithWelcomeMsg(vault, rawStr);
     }
 
@@ -744,15 +932,22 @@
       return { ok: false, countAsFail: true, ip, reason: 'No reconocimos esa clave ni ese mensaje. Asegúrate de copiar completo el primer mensaje que te enviamos por Facebook o verifica tu código.' };
     }
 
-    const finalCode = decRes.resolvedCode || candidateCode;
+    const rawResolved = decRes.resolvedCode || vaultCandidateCode || candidateCode;
+    const resolvedShared = parseSharedMultiCode(rawResolved, cfg.sharedCodes);
+    const finalCode = resolvedShared.isShared
+      ? await getOrCreatePersistentDeviceSubCode(resolvedShared.baseCode, sharedInfo.subTag || resolvedShared.subTag)
+      : rawResolved;
+
     const finalRevHash = await sha256Hex(idSalt + ':rev:' + finalCode);
-    if (Array.isArray(cfg.revokedHashes) && cfg.revokedHashes.includes(finalRevHash)) {
-      return { ok: false, hardBlock: true, ip, reason: 'Esta clave ha sido bloqueada o revocada.' };
+    const finalBaseRevHash = resolvedShared.isShared ? await sha256Hex(idSalt + ':rev:' + resolvedShared.baseCode) : finalRevHash;
+    if (Array.isArray(cfg.revokedHashes) && (cfg.revokedHashes.includes(finalRevHash) || cfg.revokedHashes.includes(finalBaseRevHash))) {
+      return { ok: false, hardBlock: true, ip, reason: 'Esta clave o sesión ha sido bloqueada o revocada.' };
     }
 
     return {
       ok: true,
       code: finalCode,
+      baseSharedCode: resolvedShared.isShared ? resolvedShared.baseCode : '',
       revHash: finalRevHash,
       ip,
       liveTasaUsdt,
@@ -1502,6 +1697,17 @@
     btn.textContent = 'Generar Resumen del Pedido';
     showToast('Resumen ' + orderRef + ' generado');
 
+    try {
+      if (alias) {
+        sessionStorage.setItem('cvs_wa_user_alias', alias);
+        localStorage.setItem('cvs_wa_user_alias', alias);
+      }
+      if (($('contactChannel')?.value || '') === 'WhatsApp' && contact) {
+        sessionStorage.setItem('cvs_wa_user_phone', contact);
+        localStorage.setItem('cvs_wa_user_phone', contact);
+      }
+    } catch (_e) {}
+
     trackWebAction('order_submit', {
       orderRef: orderRef,
       subtotalUsd: Number(subtotal.toFixed(2)),
@@ -1937,8 +2143,8 @@
       if (errEl) errEl.classList.add('hidden');
 
       try {
-        const savedPhone = sessionStorage.getItem('cvs_wa_user_phone') || '';
-        const savedAlias = sessionStorage.getItem('cvs_wa_user_alias') || '';
+        const savedPhone = sessionStorage.getItem('cvs_wa_user_phone') || localStorage.getItem('cvs_wa_user_phone') || '';
+        const savedAlias = sessionStorage.getItem('cvs_wa_user_alias') || localStorage.getItem('cvs_wa_user_alias') || '';
         if (phoneInp && !phoneInp.value) {
           phoneInp.value = savedPhone || ($('contactChannel')?.value === 'WhatsApp' ? ($('contactValue')?.value || '').trim() : '');
         }
@@ -2023,19 +2229,27 @@
 
       try {
         sessionStorage.setItem('cvs_wa_user_phone', rawPhone);
-        if (alias) sessionStorage.setItem('cvs_wa_user_alias', alias);
+        localStorage.setItem('cvs_wa_user_phone', rawPhone);
+        if (alias) {
+          sessionStorage.setItem('cvs_wa_user_alias', alias);
+          localStorage.setItem('cvs_wa_user_alias', alias);
+        }
       } catch (_e) {}
 
       const ip = await fetchClientIp();
+      const meta = getClientScreenInfo();
       await sendEncryptedEvent(SESSION_MASTER_BYTES, LOG_ENDPOINT, {
         type: 'wa_contact',
         code: state.activeAccessCode || '',
+        sid: SESSION_ID,
         phone: rawPhone,
         phoneDigits: digits,
         alias: alias,
         note: note.slice(0, 600),
         ip: ip || '',
-        device: detectDeviceSummary()
+        device: detectDeviceSummary(),
+        screen: meta.screen,
+        hwFp: meta.hwFp
       });
 
       const msgLines = [
