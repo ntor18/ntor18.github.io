@@ -17,7 +17,8 @@
     "8a1fe4c198e78998f3def585f2c43f9fc37365910c02da32ddae793095ca4295",
     "7cf601db608cd2bdd3f3140d860b62077038f5a09301344b6a7a30bd87a4f63c",
     "74fd863ab58ffdb00b0043bb773d36c9459c4b0cd647f373790ce4adde63bb99",
-    "9751a4730208cda779866bdbf9e9d3c9509bd60b0c31dd80a82e352eca316c3c"
+    "9751a4730208cda779866bdbf9e9d3c9509bd60b0c31dd80a82e352eca316c3c",
+    "50d6d61a1f07d8358874ec7a199515e7b3272ffc8c90ffb57ca41d5573baeef6"
   ],
   "blockedIpHashes": [
     "30fa70f32fb9ae2811ff1253d3c82da3c66329e3e1c3614cd40b6582f8a60e40",
@@ -34,10 +35,10 @@
     "bcac18e0a97c5a61efee05d9c191f703af66d5cc0f1ced789d8ba95781b2b1bc"
   ],
   "stats": {
-    "activeCodes": 2634,
-    "blockedSpamAndRevoked": 13,
+    "activeCodes": 2633,
+    "blockedSpamAndRevoked": 14,
     "blockedIps": 12
   },
-  "updatedAt": "2026-12-16T00:26:24.100Z",
+  "updatedAt": "2026-12-16T02:00:41.716Z",
   "tasaUsdt": 1060.1
 }
