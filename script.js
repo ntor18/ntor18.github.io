@@ -2187,6 +2187,13 @@
       trackWebAction('wa_open', { source: 'float_btn' });
       openWaLeadModal('');
     });
+    app.addEventListener('click', (e) => {
+      const waBtn = e.target.closest('[data-open-wa-modal]');
+      if (!waBtn) return;
+      e.preventDefault();
+      trackWebAction('wa_open', { source: waBtn.dataset.openWaModal || 'page_btn' });
+      openWaLeadModal('');
+    });
     $('btnSendOrderWa')?.addEventListener('click', () => {
       trackWebAction('wa_open', { source: 'order_summary' });
       const summary = ($('orderSummaryText')?.value || '').trim();
@@ -2230,7 +2237,7 @@
 
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Registrando y abriendo WhatsApp...';
+        submitBtn.textContent = 'Abriendo WhatsApp...';
       }
 
       try {
@@ -2259,11 +2266,9 @@
       });
 
       const msgLines = [
-        'Hola Caracas Vap Shop, vengo del catálogo web.',
-        'Clave: ' + (state.activeAccessCode || ''),
-        'Mi número: ' + rawPhone
+        'Hola Caracas Vap Shop, vengo del catálogo web.'
       ];
-      if (alias) msgLines.push('Nombre: ' + alias);
+      if (alias) msgLines.push('Soy ' + alias + '.');
       if (note) {
         msgLines.push('');
         msgLines.push(note);
@@ -2272,10 +2277,10 @@
 
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Registrar mi número y abrir WhatsApp';
+        submitBtn.textContent = 'Continuar a WhatsApp';
       }
       closeWaLeadModal();
-      showToast('Número registrado · Abriendo WhatsApp...');
+      showToast('Abriendo WhatsApp...');
       window.open(waUrl, '_blank', 'noopener,noreferrer');
     });
   }
