@@ -425,8 +425,14 @@
     });
   }
 
-  function sendPresencePing(status) {
+  let lastHeartbeatSentMs = 0;
+
+  function sendPresencePing(status, force) {
     if (!SESSION_MASTER_BYTES || !LOG_ENDPOINT || !state.activeAccessCode) return;
+    const now = Date.now();
+    // Anti-saturación de cuota ntfy: máximo 1 heartbeat cada 2.5 min (los logins y acciones ya actualizan estado en vivo)
+    if (!force && (now - lastHeartbeatSentMs) < 150000) return;
+    lastHeartbeatSentMs = now;
     const meta = getClientScreenInfo();
     const ident = getRememberedClientIdentity();
     sendEncryptedEvent(SESSION_MASTER_BYTES, LOG_ENDPOINT, {
@@ -448,13 +454,14 @@
 
   function startPresenceHeartbeat() {
     clearInterval(heartbeatTimer);
-    sendPresencePing('online');
+    // No enviar heartbeat inmediato si acaba de enviarse el login (el login ya lo marca En Vivo en el Admin)
+    lastHeartbeatSentMs = Date.now();
     heartbeatTimer = setInterval(() => {
       if (!state.activeAccessCode) return;
       if (document.visibilityState === 'visible') {
         sendPresencePing('online');
       }
-    }, 45000);
+    }, 180000);
   }
 
   async function reportEncryptedLogin(code, ip, rawMasterBytes, logEndpoint, via) {
@@ -1761,7 +1768,6 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (prev !== target && state.activeAccessCode) {
       trackWebAction('page_view', { page: target });
-      sendPresencePing('online');
     }
   }
 
@@ -2288,12 +2294,7 @@
 
   document.addEventListener('visibilitychange', () => {
     if (!state.activeAccessCode) return;
-    if (document.visibilityState === 'hidden') sendPresencePing('away');
-    else if (document.visibilityState === 'visible') sendPresencePing('online');
-  });
-
-  window.addEventListener('pagehide', () => {
-    if (state.activeAccessCode) sendPresencePing('away');
+    if (document.visibilityState === 'visible') sendPresencePing('online');
   });
 
   document.addEventListener('DOMContentLoaded', () => {
