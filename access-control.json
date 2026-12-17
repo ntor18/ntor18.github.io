@@ -37,11 +37,11 @@
     "bcac18e0a97c5a61efee05d9c191f703af66d5cc0f1ced789d8ba95781b2b1bc"
   ],
   "stats": {
-    "activeCodes": 2632,
-    "blockedSpamAndRevoked": 15,
+    "activeCodes": 2633,
+    "blockedSpamAndRevoked": 16,
     "blockedIps": 12
   },
-  "updatedAt": "2026-12-17T01:04:13.290Z",
+  "updatedAt": "2026-12-17T16:12:35.056Z",
   "tasaUsdt": 1060.1,
   "sharedCodes": [
     "NOVA3137"
