@@ -36,14 +36,16 @@
     "36ce9fd4d000d6634a3d690dca3ab62639dd78f9f52953c34a68eef4accda440",
     "9d6478b670e7e73a8b1d82a30fe38821cd70a6ef9ac32e649125d1f40caa5a10",
     "bc57bba867e40673194fe1e7bf0c7ddd6083bdb8606b8d7c5954149a3b8ec6ce",
-    "98384ccc98c80ebf3948524094e0cbe0edc3d540373f08468f429112bea3fab5"
+    "98384ccc98c80ebf3948524094e0cbe0edc3d540373f08468f429112bea3fab5",
+    "ab08481934fc721a82db085d3e43fd775b6b5e8e81a757fbde9cd958bd8f77e2",
+    "ddad820ed86b750783a093093b7f5bba2cfc4dda90aa23ed85164bb596de451f"
   ],
   "stats": {
     "activeCodes": 2670,
     "blockedSpamAndRevoked": 18,
-    "blockedIps": 12
+    "blockedIps": 14
   },
-  "updatedAt": "2026-12-21T19:57:59.373Z",
+  "updatedAt": "2026-12-21T19:58:56.955Z",
   "tasaUsdt": 1080,
   "sharedCodes": [
     "NOVA3137"
