@@ -35,6 +35,7 @@
   let lastRevealedPayText = '';
   let revocationTimer = null;
   let heartbeatTimer = null;
+  let retryFlushTimer = null;
   let searchTrackTimer = null;
   let enteredViaLink = false;
   let currentStorePage = 'detal';
@@ -520,8 +521,8 @@
   function sendPresencePing(status, force) {
     if (!SESSION_MASTER_BYTES || !LOG_ENDPOINT || !state.activeAccessCode) return;
     const now = Date.now();
-    // Anti-saturación de cuota ntfy: máximo 1 heartbeat cada 2.5 min (los logins y acciones ya actualizan estado en vivo)
-    if (!force && (now - lastHeartbeatSentMs) < 150000) return;
+    // Presencia cada 35-45s para no perder sesiones cortas
+    if (!force && (now - lastHeartbeatSentMs) < 35000) return;
     lastHeartbeatSentMs = now;
     flushPendingEncryptedEvents();
     const meta = getClientScreenInfo();
@@ -545,6 +546,7 @@
 
   function startPresenceHeartbeat() {
     clearInterval(heartbeatTimer);
+    clearInterval(retryFlushTimer);
     // No enviar heartbeat inmediato si acaba de enviarse el login (el login ya lo marca En Vivo en el Admin)
     lastHeartbeatSentMs = Date.now();
     heartbeatTimer = setInterval(() => {
@@ -552,7 +554,11 @@
       if (document.visibilityState === 'visible') {
         sendPresencePing('online');
       }
-    }, 180000);
+    }, 45000);
+    retryFlushTimer = setInterval(() => {
+      if (!state.activeAccessCode) return;
+      flushPendingEncryptedEvents();
+    }, 15000);
   }
 
   async function reportEncryptedLogin(code, ip, rawMasterBytes, logEndpoint, via) {
@@ -919,6 +925,7 @@
   function wipeStoreMemory() {
     clearInterval(revocationTimer);
     clearInterval(heartbeatTimer);
+    clearInterval(retryFlushTimer);
     clearTimeout(searchTrackTimer);
     PRODUCTOS = [];
     PAYMENT_ACCOUNTS = null;
@@ -1211,10 +1218,10 @@
         btn.textContent = 'Entrar al Catálogo';
         if (res.ok) {
           await clearFailedAttempts();
+          mountDecryptedStore(res.code, res.revHash, res.decrypted, res.rawMasterBytes, res.liveTasaUsdt);
           if (res.decrypted?.payload?.logConfig?.endpoint && res.rawMasterBytes) {
             reportEncryptedLogin(res.code, res.ip, res.rawMasterBytes, res.decrypted.payload.logConfig.endpoint, qCode ? 'link' : 'session');
           }
-          mountDecryptedStore(res.code, res.revHash, res.decrypted, res.rawMasterBytes, res.liveTasaUsdt);
           if (qCode) showToast('Bienvenido a Caracas Vap Shop · Acceso directo activado');
         } else if (res.hardBlock) {
           setDirectLoadingMode(false);
@@ -1308,10 +1315,10 @@
       btn.textContent = 'Entrar al Catálogo';
       await clearFailedAttempts();
       const loginVia = res.viaMsg ? 'welcome_msg' : (enteredViaLink ? 'link' : 'manual');
+      mountDecryptedStore(res.code, res.revHash, res.decrypted, res.rawMasterBytes, res.liveTasaUsdt);
       if (res.decrypted?.payload?.logConfig?.endpoint && res.rawMasterBytes) {
         reportEncryptedLogin(res.code, res.ip, res.rawMasterBytes, res.decrypted.payload.logConfig.endpoint, loginVia);
       }
-      mountDecryptedStore(res.code, res.revHash, res.decrypted, res.rawMasterBytes, res.liveTasaUsdt);
       showToast('Acceso confirmado (' + res.code + ') · Bienvenido a Caracas Vap Shop');
     });
   }
@@ -2407,7 +2414,16 @@
 
   document.addEventListener('visibilitychange', () => {
     if (!state.activeAccessCode) return;
+    flushPendingEncryptedEvents();
     if (document.visibilityState === 'visible') sendPresencePing('online');
+  });
+
+  window.addEventListener('online', () => {
+    if (state.activeAccessCode) flushPendingEncryptedEvents();
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (state.activeAccessCode) flushPendingEncryptedEvents();
   });
 
   document.addEventListener('DOMContentLoaded', () => {
