@@ -1639,11 +1639,13 @@
     const notes = $('customerNotes').value.trim();
 
     let subtotal = 0;
-    const lines = [
+    const activeCod = String(state.activeAccessCode || '').trim();
+    const lines = [];
+    if (activeCod) lines.push(activeCod);
+    lines.push(
       'PEDIDO CARACAS VAP SHOP · REF ' + orderRef,
-      'Clave cliente: ' + (state.activeAccessCode || 'VERIFICADA'),
       '------------------------------------'
-    ];
+    );
     state.cart.forEach((it, idx) => {
       const sub = it.precioUnit * it.cantidad;
       subtotal += sub;
@@ -2265,13 +2267,19 @@
         hwFp: meta.hwFp
       });
 
-      const msgLines = [
-        'Hola Caracas Vap Shop, vengo del catálogo web.'
-      ];
-      if (alias) msgLines.push('Soy ' + alias + '.');
-      if (note) {
-        msgLines.push('');
+      const activeCod = String(state.activeAccessCode || '').trim();
+      const noteAlreadyHasOrder = activeCod && note && note.indexOf(activeCod) === 0;
+      const msgLines = [];
+      if (noteAlreadyHasOrder) {
         msgLines.push(note);
+      } else {
+        if (activeCod) msgLines.push(activeCod);
+        msgLines.push('Hola Caracas Vap Shop, vengo del catálogo web.');
+        if (alias) msgLines.push('Soy ' + alias + '.');
+        if (note) {
+          msgLines.push('');
+          msgLines.push(note);
+        }
       }
       const waUrl = 'https://wa.me/' + WHATSAPP_DEST.digits + '?text=' + encodeURIComponent(msgLines.join('\n'));
 
