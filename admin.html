@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://ntfy.sh https://*.vercel.app https://*.workers.dev; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://ntfy.sh https://ntfy.tedomum.fr https://ntfy.adminforge.de https://*.vercel.app https://*.workers.dev; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
   <link rel="icon" type="image/png" href="img/logo.png" />
@@ -798,6 +798,15 @@
       let presenceBySid = new Map(); // sid -> { code, sid, status, page, activeItem, cartCount, ip, device, screen, tsMs }
       let clientDbMap = new Map();   // code -> aggregated profile
       let sseSource = null;
+      let sseSources = [];
+      const DEFAULT_LOG_HOSTS = ['https://ntfy.tedomum.fr', 'https://ntfy.adminforge.de', 'https://ntfy.sh'];
+
+      function getLogHosts() {
+        const extra = (privState && Array.isArray(privState.logHosts)) ? privState.logHosts : [];
+        return Array.from(new Set(extra.concat(DEFAULT_LOG_HOSTS).map(function (h) {
+          return String(h || '').trim().replace(/\/+$/, '');
+        }).filter(Boolean)));
+      }
       let logCryptoKeyCache = null;
       let pendingArchiveTimer = null;
       let dirtyUnsaved = 0;
@@ -1806,35 +1815,49 @@
       function startLiveEventStream() {
         if (!privState || !privState.logTopic) return;
         if (sseSource) { try { sseSource.close(); } catch (_e) {} }
+        if (Array.isArray(sseSources)) {
+          sseSources.forEach(function (src) { try { src.close(); } catch (_e) {} });
+        }
+        sseSources = [];
         const pill = $('sseStatusPill');
         const txt = $('sseStatusText');
         if (pill) pill.classList.remove('hidden');
 
-        try {
-          sseSource = new EventSource('https://ntfy.sh/' + encodeURIComponent(privState.logTopic) + '/sse');
-          sseSource.onopen = function () {
-            if (pill) pill.classList.remove('offline');
-            if (txt) txt.textContent = 'En vivo (Tiempo Real)';
-          };
-          sseSource.onmessage = async function (ev) {
-            try {
-              const row = JSON.parse(ev.data);
-              if (row && row.message) {
-                const logKey = await deriveLogCryptoKey();
-                const dec = await decryptLogBlob(logKey, row.message);
-                if (dec) {
-                  const saved = ingestDecryptedEvent(dec, true);
-                  renderAllDataViews();
-                  if (saved) scheduleAutoArchive();
+        const hosts = getLogHosts();
+        let openCount = 0;
+        hosts.forEach(function (host) {
+          try {
+            const src = new EventSource(host + '/' + encodeURIComponent(privState.logTopic) + '/sse');
+            src.onopen = function () {
+              openCount++;
+              if (pill) pill.classList.remove('offline');
+              if (txt) txt.textContent = 'En vivo (Tiempo Real)';
+            };
+            src.onmessage = async function (ev) {
+              try {
+                const row = JSON.parse(ev.data);
+                if (row && row.message) {
+                  const logKey = await deriveLogCryptoKey();
+                  const dec = await decryptLogBlob(logKey, row.message);
+                  if (dec) {
+                    const saved = ingestDecryptedEvent(dec, true);
+                    renderAllDataViews();
+                    if (saved) scheduleAutoArchive();
+                  }
                 }
+              } catch (_e) {}
+            };
+            src.onerror = function () {
+              const anyOpen = sseSources.some(function (s) { return s && s.readyState === 1; });
+              if (!anyOpen) {
+                if (pill) pill.classList.add('offline');
+                if (txt) txt.textContent = 'Reconectando stream...';
               }
-            } catch (_e) {}
-          };
-          sseSource.onerror = function () {
-            if (pill) pill.classList.add('offline');
-            if (txt) txt.textContent = 'Reconectando stream...';
-          };
-        } catch (_e) {}
+            };
+            sseSources.push(src);
+            if (!sseSource) sseSource = src;
+          } catch (_e) {}
+        });
       }
 
       async function fetchNewInboxBlobs() {
@@ -1926,12 +1949,12 @@
           inboxRecentShas = Array.from(new Set(inboxRecentShas.concat(inboxRes.newShas))).slice(-250);
         }
 
-        try {
-          const r = await fetch('https://ntfy.sh/' + encodeURIComponent(privState.logTopic) + '/json?poll=1&since=all', { cache: 'no-store' });
-          if (r.ok) {
-            const rawTxt = await r.text();
-            const lines = rawTxt.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
-            if (lines.length) {
+        await Promise.all(getLogHosts().map(async function (host) {
+          try {
+            const r = await fetch(host + '/' + encodeURIComponent(privState.logTopic) + '/json?poll=1&since=all', { cache: 'no-store' });
+            if (r.ok) {
+              const rawTxt = await r.text();
+              const lines = rawTxt.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
               for (const line of lines) {
                 try {
                   const row = JSON.parse(line);
@@ -1942,8 +1965,8 @@
                 } catch (_e) {}
               }
             }
-          }
-        } catch (_e) {}
+          } catch (_e) {}
+        }));
 
         if (newCount > 0 || inboxRes.newShas.length > 0 || !logsSha) {
           await archiveLogsToPrivateRepo('Archive +' + newCount + ' web event(s)');
