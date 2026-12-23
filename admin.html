@@ -1804,13 +1804,64 @@
         } catch (_e) {}
       }
 
-      function scheduleAutoArchive() {
+      let quickPollTimer = null;
+
+      function scheduleAutoArchive(fast) {
+        if (fast && pendingArchiveTimer) {
+          clearTimeout(pendingArchiveTimer);
+          pendingArchiveTimer = null;
+        }
         if (pendingArchiveTimer) return;
         pendingArchiveTimer = setTimeout(async function () {
           pendingArchiveTimer = null;
           if (dirtyUnsaved > 0) await archiveLogsToPrivateRepo('Auto-archive ' + dirtyUnsaved + ' live event(s)');
-        }, 30000);
+        }, fast ? 1000 : 4000);
       }
+
+      async function pollLiveMirrorsQuick() {
+        if (!privState || !privState.logTopic) return;
+        let newCount = 0;
+        let refreshedPresence = false;
+        try {
+          const logKey = await deriveLogCryptoKey();
+          await Promise.all(getLogHosts().map(async function (host) {
+            try {
+              const r = await fetch(host + '/' + encodeURIComponent(privState.logTopic) + '/json?poll=1&since=10m', { cache: 'no-store' });
+              if (!r.ok) return;
+              const lines = (await r.text()).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+              for (const line of lines) {
+                try {
+                  const row = JSON.parse(line);
+                  if (row && row.message) {
+                    const dec = await decryptLogBlob(logKey, row.message);
+                    if (dec) {
+                      if (dec.type === 'heartbeat') refreshedPresence = true;
+                      if (ingestDecryptedEvent(dec, true)) newCount++;
+                    }
+                  }
+                } catch (_e) {}
+              }
+            } catch (_e) {}
+          }));
+        } catch (_e) {}
+        if (newCount > 0 || refreshedPresence) renderAllDataViews();
+        if (newCount > 0) scheduleAutoArchive(true);
+      }
+
+      function startAdminQuickPoll() {
+        if (quickPollTimer) clearInterval(quickPollTimer);
+        quickPollTimer = setInterval(function () {
+          if (privState && privState.logTopic) pollLiveMirrorsQuick();
+        }, 15000);
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden' && dirtyUnsaved > 0) {
+          archiveLogsToPrivateRepo('Flush ' + dirtyUnsaved + ' event(s) on hide');
+        } else if (document.visibilityState === 'visible' && privState && privState.logTopic) {
+          pollLiveMirrorsQuick();
+        }
+      });
 
       function startLiveEventStream() {
         if (!privState || !privState.logTopic) return;
@@ -1997,6 +2048,7 @@
         renderPanel();
         await syncLoginLogs(true);
         startLiveEventStream();
+        startAdminQuickPoll();
       }
 
       async function pullFreshCoreShas() {
