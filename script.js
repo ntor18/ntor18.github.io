@@ -27,6 +27,7 @@
   let FEATURED_NAMES = [];
   let WHATSAPP_DEST = null;
   let LOG_ENDPOINT = '';
+  let LOG_ENDPOINTS = [];
   let SESSION_MASTER_BYTES = null;
   let cachedVault = null;
   let storeBound = false;
@@ -360,8 +361,85 @@
     return { alias, phone };
   }
 
+  const EV_RETRY_LS_KEY = 'cvs_ev_retry_q_v1';
+
+  function buildCandidateEndpoints(primaryEp) {
+    const out = [];
+    const pushEp = (u) => {
+      const s = String(u || '').trim();
+      if (s && !out.includes(s)) out.push(s);
+    };
+    if (Array.isArray(LOG_ENDPOINTS)) LOG_ENDPOINTS.forEach(pushEp);
+    pushEp(primaryEp);
+    pushEp(LOG_ENDPOINT);
+    return out;
+  }
+
+  async function postEncryptedBlob(endpointUrl, bodyStr, persistMode) {
+    const isNtfy = /ntfy\.sh/i.test(endpointUrl);
+    const targetUrl = isNtfy
+      ? endpointUrl
+      : (endpointUrl + (endpointUrl.includes('?') ? '&' : '?') + 'p=' + encodeURIComponent(persistMode || '2'));
+    const headers = isNtfy
+      ? { 'Content-Type': 'text/plain', 'Cache': 'yes' }
+      : { 'Content-Type': 'text/plain' };
+    try {
+      const r = await fetch(targetUrl, {
+        method: 'POST',
+        body: bodyStr,
+        keepalive: true,
+        headers: headers
+      });
+      return r.ok;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function enqueuePendingEventBlob(bodyStr, persistMode) {
+    try {
+      const raw = localStorage.getItem(EV_RETRY_LS_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      const list = Array.isArray(arr) ? arr : [];
+      list.push({ b: bodyStr, p: String(persistMode || '2'), t: Date.now() });
+      localStorage.setItem(EV_RETRY_LS_KEY, JSON.stringify(list.slice(-30)));
+    } catch (_e) {}
+  }
+
+  async function flushPendingEncryptedEvents(endpoints) {
+    const eps = buildCandidateEndpoints(endpoints && endpoints[0]);
+    if (!eps.length) return;
+    let list = [];
+    try {
+      const raw = localStorage.getItem(EV_RETRY_LS_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || !parsed.length) return;
+      list = parsed;
+    } catch (_e) {
+      return;
+    }
+    const remaining = [];
+    for (const item of list) {
+      if (!item || !item.b) continue;
+      let sent = false;
+      for (const ep of eps) {
+        if (await postEncryptedBlob(ep, item.b, item.p || '2')) {
+          sent = true;
+          break;
+        }
+      }
+      if (!sent) remaining.push(item);
+    }
+    try {
+      if (remaining.length) localStorage.setItem(EV_RETRY_LS_KEY, JSON.stringify(remaining.slice(-30)));
+      else localStorage.removeItem(EV_RETRY_LS_KEY);
+    } catch (_e) {}
+  }
+
   async function sendEncryptedEvent(rawMasterBytes, logEndpoint, recordObj) {
-    if (!logEndpoint || !rawMasterBytes) return false;
+    const eps = buildCandidateEndpoints(logEndpoint);
+    if (!eps.length || !rawMasterBytes) return false;
     try {
       const suffix = new TextEncoder().encode(':login-log-v2');
       const combined = new Uint8Array(rawMasterBytes.length + suffix.length);
@@ -380,13 +458,17 @@
         await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, logKey, new TextEncoder().encode(JSON.stringify(record)))
       );
       const bodyStr = 'v2:' + bytesToB64(iv) + ':' + bytesToB64(ct);
-      const r = await fetch(logEndpoint, {
-        method: 'POST',
-        body: bodyStr,
-        keepalive: true,
-        headers: { 'Content-Type': 'text/plain', 'Cache': 'yes' }
-      });
-      return r.ok;
+      const persistMode = recordObj && recordObj.type === 'heartbeat'
+        ? '0'
+        : ((recordObj && (recordObj.type === 'login' || recordObj.type === 'wa_contact' || (recordObj.type === 'action' && recordObj.action === 'order_submit'))) ? '2' : '1');
+
+      for (const ep of eps) {
+        if (await postEncryptedBlob(ep, bodyStr, persistMode)) {
+          return true;
+        }
+      }
+      if (persistMode !== '0') enqueuePendingEventBlob(bodyStr, persistMode);
+      return false;
     } catch (_e) {
       return false;
     }
@@ -433,6 +515,7 @@
     // Anti-saturación de cuota ntfy: máximo 1 heartbeat cada 2.5 min (los logins y acciones ya actualizan estado en vivo)
     if (!force && (now - lastHeartbeatSentMs) < 150000) return;
     lastHeartbeatSentMs = now;
+    flushPendingEncryptedEvents();
     const meta = getClientScreenInfo();
     const ident = getRememberedClientIdentity();
     sendEncryptedEvent(SESSION_MASTER_BYTES, LOG_ENDPOINT, {
@@ -835,6 +918,7 @@
     FEATURED_NAMES = [];
     WHATSAPP_DEST = null;
     LOG_ENDPOINT = '';
+    LOG_ENDPOINTS = [];
     SESSION_MASTER_BYTES = null;
     lastRevealedPayText = '';
     state.cart = [];
@@ -987,6 +1071,11 @@
     FEATURED_NAMES = Array.isArray(payload.featuredNames) ? payload.featuredNames : [];
     WHATSAPP_DEST = payload.whatsappDestino || null;
     LOG_ENDPOINT = payload.logConfig?.endpoint || '';
+    LOG_ENDPOINTS = [
+      payload.logConfig?.endpoint,
+      ...(Array.isArray(payload.logConfig?.endpoints) ? payload.logConfig.endpoints : []),
+      payload.logConfig?.fallbackEndpoint
+    ].map((u) => String(u || '').trim()).filter((u, idx, arr) => u && arr.indexOf(u) === idx);
     SESSION_MASTER_BYTES = rawMasterBytes || null;
     state.tasaUsdt = (Number(liveTasaUsdt) > 0 && Number.isFinite(Number(liveTasaUsdt)))
       ? Number(liveTasaUsdt)
@@ -1019,6 +1108,7 @@
     }
     startLiveRevocationWatch();
     startPresenceHeartbeat();
+    flushPendingEncryptedEvents();
   }
 
   function startLiveRevocationWatch() {
