@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://ntfy.sh; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://ntfy.sh https://*.vercel.app https://*.workers.dev; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
   <link rel="icon" type="image/png" href="img/logo.png" />
@@ -763,6 +763,7 @@
       const OWNER = 'ntor18';
       const PUB_REPO = 'ntor18.github.io';
       const PRIV_REPO = 'cvs-vault-keys';
+      const INBOX_REPO = 'cvs-telemetry-inbox';
       const PUBLIC_BASE_URL = 'https://caracasvapshop.cc.cd';
       const LIVE_WINDOW_MS = 240000;
       const ADMIN_DIRECT_VAULT = 'mDv+L9yqPPseVnFK.EPbIatAIZvnF6xnHo0wbHYWq6LSqewmOCUoc3fidvJe6xX/feWyvlQesq4a12EQKpuCXDp1dG7k=';
@@ -792,6 +793,8 @@
       let unifiedClientsSnapshot = []; // Base general completa unificada desde SuperApp (Web + WA + FB)
       let clientDirectory = {};        // code -> { phone, name, phones, names, waNames, fbNames }
       let lastSyncHash = '';
+      let inboxCursorMs = 0;
+      let inboxRecentShas = [];
       let presenceBySid = new Map(); // sid -> { code, sid, status, page, activeItem, cartCount, ip, device, screen, tsMs }
       let clientDbMap = new Map();   // code -> aggregated profile
       let sseSource = null;
@@ -1778,6 +1781,8 @@
           const body = JSON.stringify({
             version: 4,
             syncHash: lastSyncHash || '',
+            inboxCursorMs: inboxCursorMs || 0,
+            inboxRecentShas: (inboxRecentShas || []).slice(-250),
             logs: loginLogs,
             waContacts: waContacts,
             actions: webActions,
@@ -1832,6 +1837,57 @@
         } catch (_e) {}
       }
 
+      async function fetchNewInboxBlobs() {
+        const blobs = [];
+        try {
+          const treeRes = await fetch('https://api.github.com/repos/' + OWNER + '/' + INBOX_REPO + '/git/trees/HEAD?recursive=1&t=' + Date.now(), {
+            headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }
+          });
+          if (!treeRes.ok) return { blobs: [], maxTs: inboxCursorMs, newShas: [] };
+          const treeData = await treeRes.json();
+          const minTs = Math.max(0, (Number(inboxCursorMs) || 0) - 120000);
+          const seenSet = new Set(Array.isArray(inboxRecentShas) ? inboxRecentShas : []);
+          const candidates = [];
+          let maxTs = Number(inboxCursorMs) || 0;
+          for (const item of (treeData.tree || [])) {
+            if (!item || item.type !== 'blob' || !item.path || !item.sha) continue;
+            const m = String(item.path).match(/^events\/(\d{10,16})_[^/]+\.txt$/);
+            if (!m) continue;
+            const tsMs = Number(m[1]) || 0;
+            if (tsMs > maxTs) maxTs = tsMs;
+            if (tsMs < minTs || seenSet.has(item.sha)) continue;
+            candidates.push({ sha: item.sha, tsMs: tsMs });
+          }
+          candidates.sort(function (a, b) { return a.tsMs - b.tsMs; });
+          const slice = candidates.slice(-400);
+          const newShas = [];
+          for (let i = 0; i < slice.length; i += 8) {
+            const batch = slice.slice(i, i + 8);
+            const resList = await Promise.all(batch.map(async function (c) {
+              try {
+                const br = await fetch('https://api.github.com/repos/' + OWNER + '/' + INBOX_REPO + '/git/blobs/' + c.sha, {
+                  headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }
+                });
+                if (!br.ok) return null;
+                const bj = await br.json();
+                return bj && bj.content ? { sha: c.sha, text: b64DecodeUtf8(bj.content).trim() } : null;
+              } catch (_e) {
+                return null;
+              }
+            }));
+            for (const item of resList) {
+              if (item && item.text) {
+                blobs.push(item.text);
+                newShas.push(item.sha);
+              }
+            }
+          }
+          return { blobs: blobs, maxTs: maxTs, newShas: newShas };
+        } catch (_e) {
+          return { blobs: [], maxTs: inboxCursorMs, newShas: [] };
+        }
+      }
+
       async function syncLoginLogs(silent) {
         if (!privState || !privState.logTopic) return;
         let archivedLogs = [], archivedWa = [], archivedActions = [];
@@ -1844,6 +1900,8 @@
           unifiedClientsSnapshot = Array.isArray(lf.json?.unifiedClients) ? lf.json.unifiedClients : [];
           clientDirectory = (lf.json?.clientDirectory && typeof lf.json.clientDirectory === 'object') ? lf.json.clientDirectory : {};
           lastSyncHash = String(lf.json?.syncHash || '');
+          inboxCursorMs = Number(lf.json?.inboxCursorMs) || 0;
+          inboxRecentShas = Array.isArray(lf.json?.inboxRecentShas) ? lf.json.inboxRecentShas : [];
         } catch (_e) {
           logsSha = '';
         }
@@ -1853,13 +1911,27 @@
         webActions = archivedActions.map(function (ev) { return Object.assign({}, ev, { code: individualizeSharedEventCode(ev && ev.code, ev) }); });
 
         let newCount = 0;
+        const logKey = await deriveLogCryptoKey();
+        const inboxRes = await fetchNewInboxBlobs();
+        if (inboxRes.blobs.length) {
+          for (const rawBlob of inboxRes.blobs) {
+            try {
+              const dec = await decryptLogBlob(logKey, rawBlob);
+              if (dec && ingestDecryptedEvent(dec, false)) newCount++;
+            } catch (_e) {}
+          }
+        }
+        if (inboxRes.maxTs > inboxCursorMs) inboxCursorMs = inboxRes.maxTs;
+        if (inboxRes.newShas.length) {
+          inboxRecentShas = Array.from(new Set(inboxRecentShas.concat(inboxRes.newShas))).slice(-250);
+        }
+
         try {
           const r = await fetch('https://ntfy.sh/' + encodeURIComponent(privState.logTopic) + '/json?poll=1&since=all', { cache: 'no-store' });
           if (r.ok) {
             const rawTxt = await r.text();
             const lines = rawTxt.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
             if (lines.length) {
-              const logKey = await deriveLogCryptoKey();
               for (const line of lines) {
                 try {
                   const row = JSON.parse(line);
@@ -1873,7 +1945,7 @@
           }
         } catch (_e) {}
 
-        if (newCount > 0 || !logsSha) {
+        if (newCount > 0 || inboxRes.newShas.length > 0 || !logsSha) {
           await archiveLogsToPrivateRepo('Archive +' + newCount + ' web event(s)');
         }
 
