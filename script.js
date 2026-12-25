@@ -1360,7 +1360,7 @@
         const ok = p.cat === 'Equipos y Mods' && p.precio >= 75;
         if (!ok) return false;
       }
-      if (state.quizType === 'extracto' && p.cat !== 'Extractos Premium') return false;
+      if (state.quizType === 'extracto' && !(p.cat === 'Extractos Premium' || p.sinNicotina || /thc/i.test((p.nombre || '') + ' ' + (p.badge || '')))) return false;
 
       if (state.quizBudget === 'low' && p.precio > 55) return false;
       if (state.quizBudget === 'mid' && (p.precio < 56 || p.precio > 110)) return false;
