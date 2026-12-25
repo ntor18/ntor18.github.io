@@ -2885,3 +2885,70 @@ button, input, select, textarea {
     height: 195px;
   }
 }
+
+/* ========================================================= */
+/* ESTILO UNIFICADO DE TARJETAS (ESTILO MODAL DE PRODUCTO)   */
+/* ========================================================= */
+.age-card,
+.showcase-card,
+.trust-card,
+.advisor-shell,
+.product-card,
+.wholesale-card,
+.wholesale-featured,
+.step-card,
+.policy-box,
+.faq-item,
+.official-notice,
+.photo-lightbox-box {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+
+.age-card {
+  border-top: 1px solid var(--border-strong);
+}
+
+.mini-prod,
+.advisor-card,
+.wh-gallery-tile,
+.cart-row,
+.totals-box {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+}
+
+.wh-mix-row {
+  background: var(--bg-elev) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+}
+
+.empty-state {
+  background: var(--bg-elev);
+  border: 1px dashed var(--border-strong);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+
+.card-media,
+.wh-card-media {
+  border-bottom: 1px solid rgba(0, 229, 255, 0.22);
+}
+
+.product-card:hover,
+.wholesale-card:hover,
+.mini-prod:hover,
+.advisor-card:hover,
+.trust-card:hover,
+.step-card:hover,
+.wh-gallery-tile:hover,
+.wh-mix-row:hover {
+  border-color: rgba(0, 229, 255, 0.72) !important;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.58), 0 0 18px rgba(0, 229, 255, 0.14);
+}
