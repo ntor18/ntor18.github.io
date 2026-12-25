@@ -2099,6 +2099,30 @@
       openCart();
     });
 
+    $('btnAddWhAetherThc6')?.addEventListener('click', () => {
+      addToCart({
+        key: 'wh_aether_thc_6pack',
+        nombre: '[MAYOR] Caja Aether Labs Full Spectrum THC (6 uds)',
+        variante: 'Caja display 6 uds × 50 ml · Cepas surtidas ($28.33 c/u)',
+        precioUnit: 170,
+        cantidad: 1,
+        img: 'img/es_aether_thc_box.jpg'
+      });
+      openCart();
+    });
+
+    $('btnAddWhAetherNic6')?.addEventListener('click', () => {
+      addToCart({
+        key: 'wh_aether_nic_6pack',
+        nombre: '[MAYOR] Caja Aether Labs 3% Nicotina (6 uds)',
+        variante: 'Caja display 6 uds × 50 ml · Sabores surtidos ($13.33 c/u)',
+        precioUnit: 80,
+        cantidad: 1,
+        img: 'img/es_aether_nic_trays.jpg'
+      });
+      openCart();
+    });
+
     let selectedCali6Flavor = 'Blue Mint';
     let selectedCali6Img = 'img/wh_cali_6_blue_mint.jpg';
 
