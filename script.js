@@ -1123,9 +1123,34 @@
       bindStoreEvents();
       storeBound = true;
     }
+    playIntroSplash();
     startLiveRevocationWatch();
     startPresenceHeartbeat();
     flushPendingEncryptedEvents();
+  }
+
+  function playIntroSplash() {
+    const intro = $('cvsIntro');
+    if (!intro) return;
+    let seen = false;
+    try { seen = sessionStorage.getItem('cvs_intro_seen') === '1'; } catch (_e) {}
+    const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (seen || reduceMotion) {
+      intro.remove();
+      return;
+    }
+    try { sessionStorage.setItem('cvs_intro_seen', '1'); } catch (_e) {}
+    intro.classList.remove('hidden');
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      intro.classList.add('done');
+      setTimeout(() => { try { intro.remove(); } catch (_e) {} }, 650);
+    };
+    const skipBtn = $('btnSkipIntro');
+    if (skipBtn) skipBtn.addEventListener('click', finish, { once: true });
+    setTimeout(finish, 2500);
   }
 
   function startLiveRevocationWatch() {
