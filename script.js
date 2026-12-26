@@ -1201,7 +1201,7 @@
     function setDirectLoadingMode(active, subtitle) {
       if (active) {
         if (gateTitle) gateTitle.textContent = 'Abriendo catálogo privado...';
-        if (gateLead) gateLead.textContent = subtitle || 'Verificando tu enlace único de acceso directo...';
+        if (gateLead) gateLead.textContent = subtitle || 'Abriendo el catálogo...';
         if (gateForm) gateForm.classList.add('hidden');
       } else {
         if (gateTitle) gateTitle.innerHTML = origTitleHtml;
@@ -1235,7 +1235,7 @@
       if (autoCode) {
         if (inp) inp.value = autoCode;
         if (chk) chk.checked = true;
-        setDirectLoadingMode(true, qCode ? 'Entrando directo con tu enlace único personal...' : 'Restaurando tu acceso al catálogo...');
+        setDirectLoadingMode(true, qCode ? 'Abriendo el catálogo actualizado...' : 'Restaurando tu acceso al catálogo...');
         btn.disabled = true;
         btn.textContent = 'Abriendo catálogo...';
         const res = await verifyAccessAndDecrypt(autoCode, false);
