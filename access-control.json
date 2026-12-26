@@ -51,11 +51,11 @@
     "3be1eca6714029a7890e97f9a80785a5de52ea28159d75e7de07403aad2332c0"
   ],
   "stats": {
-    "activeCodes": 2682,
+    "activeCodes": 2683,
     "blockedSpamAndRevoked": 24,
     "blockedIps": 18
   },
-  "updatedAt": "2026-12-26T03:11:15.475Z",
+  "updatedAt": "2026-12-26T03:11:22.995Z",
   "tasaUsdt": 1091,
   "sharedCodes": [
     "NOVA3137"
